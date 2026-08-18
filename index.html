@@ -461,6 +461,34 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
 }
+/* 汇率功能 */
+.fx-card{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.fx-card-left{display:flex;align-items:center;gap:10px}
+.fx-icon{font-size:20px}
+.fx-rate{font-size:15px;font-weight:600;color:#e8eaf0}
+.fx-meta{font-size:11px;color:#8b909b;margin-top:2px}
+.fx-card-right{display:flex;align-items:center;gap:8px}
+.fx-mode-switch{display:flex;background:rgba(0,0,0,.25);border-radius:8px;padding:2px}
+.fx-mode-switch button{border:none;background:transparent;color:#8b909b;font-size:12px;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:inherit}
+.fx-mode-switch button.on{background:rgba(255,255,255,.12);color:#e8eaf0}
+.fx-refresh{width:32px;height:32px;padding:0 !important;display:flex;align-items:center;justify-content:center;font-size:16px}
+.fx-settings .fx-row{margin-bottom:10px}
+.fx-detail{padding-top:6px;border-top:1px solid rgba(255,255,255,.06)}
+.fx-rate-row{display:flex;gap:8px}
+.fx-rate-row input{flex:1}
+.fx-rate-hint{font-size:11px;color:#8b909b;margin-top:4px;min-height:14px}
+.fx-mode-toggle{display:flex;background:rgba(0,0,0,.25);border-radius:8px;padding:3px}
+.fx-mode-toggle button{flex:1;border:none;background:transparent;color:#8b909b;font-size:13px;padding:7px;border-radius:6px;cursor:pointer;font-family:inherit}
+.fx-mode-toggle button.on{background:rgba(255,255,255,.12);color:#e8eaf0}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.switch input{display:none}
+.switch .slider{position:relative;width:40px;height:22px;background:rgba(255,255,255,.12);border-radius:11px;transition:background .2s}
+.switch .slider::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s}
+.switch input:checked + .slider{background:#5bb8a6}
+.switch input:checked + .slider::before{transform:translateX(18px)}
+.switch-label{font-size:14px;color:#c8ccd6}
+.cell-amt-wrap{position:relative}
+.cell-amt-fx{position:absolute;bottom:-14px;left:2px;font-size:10px;color:#8b909b;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
@@ -503,6 +531,23 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
       <div class="label"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 0l6 12H0L6 0z" fill="#d4b95c"/></svg>剩余预算</div>
       <div class="value"><span id="vLeft">0</span><span class="unit">元</span></div>
       <div class="progress"><i id="progressBar"></i></div>
+    </div>
+  </section>
+
+  <section class="fx-card" id="fxCard" style="display:none">
+    <div class="fx-card-left">
+      <span class="fx-icon">💱</span>
+      <div class="fx-info">
+        <div class="fx-rate" id="fxCardRate">1 USD = ¥7.00</div>
+        <div class="fx-meta" id="fxCardMeta"></div>
+      </div>
+    </div>
+    <div class="fx-card-right">
+      <div class="fx-mode-switch" id="fxModeSwitch">
+        <button type="button" data-mode="cny" class="on">¥ CNY</button>
+        <button type="button" data-mode="foreign" id="fxModeForeignBtn">$ USD</button>
+      </div>
+      <button class="btn ghost fx-refresh" id="fxRefreshBtn" type="button" title="重新获取汇率">↻</button>
     </div>
   </section>
 
@@ -623,6 +668,40 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
         </div>
       </div>
 
+      <div class="sec" id="fxSec">
+        <div class="sec-title">汇率换算 <span class="hint">国外旅行时启用，记账可输外币自动换算成人民币</span></div>
+        <div class="fx-settings">
+          <div class="fx-row">
+            <label class="switch">
+              <input type="checkbox" id="fxEnabled">
+              <span class="slider"></span>
+              <span class="switch-label">启用汇率换算</span>
+            </label>
+          </div>
+          <div class="fx-row fx-detail" id="fxDetail" style="display:none">
+            <div class="field">
+              <label for="fxCurrency">外币</label>
+              <select id="fxCurrency"></select>
+            </div>
+            <div class="field">
+              <label for="fxRate">汇率（1 外币 = ? 元）</label>
+              <div class="fx-rate-row">
+                <input type="number" id="fxRate" min="0" step="0.0001">
+                <button class="btn ghost" id="fxFetchBtn" type="button">获取今日汇率</button>
+              </div>
+              <div class="fx-rate-hint" id="fxRateHint"></div>
+            </div>
+            <div class="field">
+              <label>记账输入模式</label>
+              <div class="fx-mode-toggle">
+                <button type="button" data-mode="cny" class="on">¥ 人民币</button>
+                <button type="button" data-mode="foreign">$ 外币</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="sec">
         <div class="sec-title">逐日记账 <span class="hint">金额支持算式：+35 在原值累加 · -20 扣减 · 60+35 直接算</span></div>
         <div class="table-wrap">
@@ -689,6 +768,29 @@ var CITY_PALETTE = ["#e8a14c","#5bb8a6","#7aa5e0","#c98aa0","#9c8fe0","#d4b95c",
 var STORE_KEY = "solotrip-custom-cost-v3";
 var MAX_DAYS = 60;
 var DEFAULT_DAYS = 7;
+var FX_CURRENCIES = [
+  { code:"USD", label:"美元 USD", symbol:"$" },
+  { code:"EUR", label:"欧元 EUR", symbol:"€" },
+  { code:"JPY", label:"日元 JPY", symbol:"¥" },
+  { code:"GBP", label:"英镑 GBP", symbol:"£" },
+  { code:"KRW", label:"韩元 KRW", symbol:"₩" },
+  { code:"THB", label:"泰铢 THB", symbol:"฿" },
+  { code:"SGD", label:"新加坡元 SGD", symbol:"S$" },
+  { code:"HKD", label:"港币 HKD", symbol:"HK$" },
+  { code:"AUD", label:"澳元 AUD", symbol:"A$" },
+  { code:"CAD", label:"加元 CAD", symbol:"C$" },
+  { code:"CHF", label:"瑞郎 CHF", symbol:"Fr" },
+  { code:"MYR", label:"马来西亚林吉特 MYR", symbol:"RM" },
+  { code:"VND", label:"越南盾 VND", symbol:"₫" },
+  { code:"IDR", label:"印尼盾 IDR", symbol:"Rp" },
+  { code:"INR", label:"印度卢比 INR", symbol:"₹" },
+  { code:"NZD", label:"新西兰元 NZD", symbol:"NZ$" }
+];
+function fxSymbol(code){
+  var f = FX_CURRENCIES.filter(function(c){ return c.code === code; })[0];
+  return f ? f.symbol : code;
+}
+function defaultFx(){ return { enabled:false, currency:"USD", rate:7.0, inputMode:"cny", rateDate:"" }; }
 
 var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -701,7 +803,7 @@ function emptyRowFor(cats){
 }
 function emptyRow(){ return emptyRowFor(state.trip.cats); }
 function freshTrip(){
-  return { name:"我的旅行", startDate:"", budget:4000, cities:[], cats: clone(DEFAULT_CATS), days:[], data:[] };
+  return { name:"我的旅行", startDate:"", budget:4000, cities:[], cats: clone(DEFAULT_CATS), days:[], data:[], fx: defaultFx() };
 }
 function seedTrip(){   // 空白行程：N 天空白天、零花销、无预设城市
   var t = freshTrip();
@@ -752,6 +854,13 @@ function normalizeTrip(obj){
         .filter(function(s, i, a){ return a.indexOf(s) === i; })
     : [];
   t.cats = normalizeCats(obj.cats);
+  t.fx = obj.fx && typeof obj.fx === "object" ? {
+    enabled: !!obj.fx.enabled,
+    currency: (typeof obj.fx.currency === "string" && obj.fx.currency) ? obj.fx.currency.toUpperCase() : "USD",
+    rate: (typeof obj.fx.rate === "number" && obj.fx.rate > 0) ? obj.fx.rate : 7.0,
+    inputMode: obj.fx.inputMode === "foreign" ? "foreign" : "cny",
+    rateDate: typeof obj.fx.rateDate === "string" ? obj.fx.rateDate : ""
+  } : defaultFx();
   for(var i = 0; i < n; i++){
     t.days.push(normalizeDay(obj.days[i]));
     t.data.push(normalizeRow(obj.data[i], t.cats));
@@ -843,6 +952,27 @@ function toast(msg){
   toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
 }
 function pad2(x){ return (x < 10 ? "0" : "") + x; }
+function fetchFxRate(currency, cb){
+  var c = (currency || "USD").toUpperCase();
+  if(c === "CNY"){ cb(1, ""); return; }
+  var sources = [
+    "https://api.frankfurter.app/latest?from=" + c + "&to=CNY",
+    "https://open.er-api.com/v6/latest/" + c
+  ];
+  var tryIdx = 0;
+  function tryNext(){
+    if(tryIdx >= sources.length){ cb(null); return; }
+    var url = sources[tryIdx++];
+    fetch(url, { cache:"no-store" }).then(function(r){ return r.json(); }).then(function(d){
+      var rate = null, date = "";
+      if(d && d.rates && d.rates.CNY){ rate = d.rates.CNY; date = d.date || ""; }
+      else if(d && d.conversion_rates && d.conversion_rates.CNY){ rate = d.conversion_rates.CNY; date = (d.time_last_update_utc || "").slice(0,16); }
+      if(rate && rate > 0){ cb(Math.round(rate * 10000) / 10000, date); }
+      else { tryNext(); }
+    }).catch(function(){ tryNext(); });
+  }
+  tryNext();
+}
 function exportData(){
   var payload = {
     app: "solotrip-cost-tracker",
@@ -1039,6 +1169,9 @@ function overviewRows(t){
     [B, "预算使用率", { v: pct, pct: true }],
     [B, "最高单日", t.total > 0 ? dayLabel(t.max.idx) + " · " + (state.trip.days[t.max.idx].city || "未填城市") + " · ¥" + fmtInt(t.max.v) : "—"]
   ];
+  if(state.trip.fx && state.trip.fx.enabled){
+    rows.push([B, "汇率", "1 " + state.trip.fx.currency + " = ¥" + state.trip.fx.rate + (state.trip.fx.rateDate ? "（" + state.trip.fx.rateDate + "）" : "")]);
+  }
   rows.push([]);
   rows.push([B, "分类汇总", "金额（元）", "占比"]);
   state.trip.cats.forEach(function(c){
@@ -1058,10 +1191,18 @@ function overviewRows(t){
   return rows;
 }
 function detailRows(t){
+  var B = { bold: true };
+  var rows = [
+    [B, "行程名称", state.trip.name || "我的旅行"],
+    [B, "日期范围", fullRangeStr() || "未设置"],
+    [B, "旅行天数", state.trip.days.length + " 天"],
+    [B, "总花费（元）", t.total],
+    []
+  ];
   var head = [{ v: "天", bold: true }, { v: "日期", bold: true }, { v: "城市", bold: true }, { v: "备注", bold: true }];
   state.trip.cats.forEach(function(c){ head.push({ v: c.label, bold: true }); });
   head.push({ v: "当日合计（元）", bold: true });
-  var rows = [head];
+  rows.push(head);
   state.trip.days.forEach(function(d, i){
     var r = ["D" + (i + 1), dayDate(i) || "", d.city || "", d.note || ""];
     state.trip.cats.forEach(function(c){ r.push(state.trip.data[i][c.key] || 0); });
@@ -1089,7 +1230,7 @@ var XLSX_ROOT_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '</Relationships>';
 var XLSX_WORKBOOK = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-  '<sheets><sheet name="行程总览" sheetId="1" r:id="rId1"/><sheet name="逐日明细" sheetId="2" r:id="rId2"/></sheets>' +
+  '<sheets><sheet name="每日花费明细" sheetId="1" r:id="rId1"/><sheet name="行程总览" sheetId="2" r:id="rId2"/></sheets>' +
   '</workbook>';
 var XLSX_WB_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
@@ -1121,12 +1262,12 @@ function exportExcel(){
       { name: "xl/workbook.xml", data: enc.encode(XLSX_WORKBOOK) },
       { name: "xl/_rels/workbook.xml.rels", data: enc.encode(XLSX_WB_RELS) },
       { name: "xl/styles.xml", data: enc.encode(XLSX_STYLES) },
-      { name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml(overviewRows(t), [18, 36, 14])) },
-      { name: "xl/worksheets/sheet2.xml", data: enc.encode(sheetXml(detailRows(t), [7, 11, 12, 26].concat(state.trip.cats.map(function(){ return 11; }), [15]))) }
+      { name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml(detailRows(t), [7, 11, 12, 26].concat(state.trip.cats.map(function(){ return 11; }), [15]))) },
+      { name: "xl/worksheets/sheet2.xml", data: enc.encode(sheetXml(overviewRows(t), [18, 36, 14])) }
     ];
     var bytes = zipStore(files);
     downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), safeFileBase() + ".xlsx");
-    toast("Excel 已导出 ✓（行程总览 + 逐日明细）");
+    toast("Excel 已导出 ✓（每日花费明细 + 行程总览）");
   }catch(e){
     console.warn("Excel 导出失败", e);
     toast("Excel 导出失败：" + (e && e.message ? e.message : e));
@@ -1194,7 +1335,7 @@ function renderReportImage(cb){
   font(13, "400"); ctx.fillStyle = IMG_COLORS.muted;
   ctx.fillText(n + " 天行程" + (rangeStr() ? " · " + rangeStr() : ""), W - pad, pad);
   font(13, "600"); ctx.fillStyle = IMG_COLORS.accent;
-  ctx.fillText("总预算 ¥" + fmtInt(state.trip.budget), W - pad, pad + 22);
+  ctx.fillText("总预算 " + dispSymbol() + fmtDisp(toDisp(state.trip.budget)), W - pad, pad + 22);
   ctx.textAlign = "left";
   ctx.strokeStyle = IMG_COLORS.line;
   ctx.beginPath(); ctx.moveTo(pad, pad + 86); ctx.lineTo(W - pad, pad + 86); ctx.stroke();
@@ -1208,11 +1349,11 @@ function renderReportImage(cb){
   var gap = 22, cw = (W - pad * 2 - gap * 3) / 4;
   var left = state.trip.budget - t.total;
   var cards = [
-    { label: "总花费", value: "¥" + fmtInt(t.total), foot: "预算使用 " + Math.round(pct * 100) + "%" },
-    { label: "日均花费", value: "¥" + fmtInt(Math.round(t.avg)), foot: n + " 天行程" },
-    { label: "最高单日", value: "¥" + fmtInt(t.max.v),
+    { label: "总花费", value: dispSymbol() + fmtDisp(toDisp(t.total)), foot: "预算使用 " + Math.round(pct * 100) + "%" },
+    { label: "日均花费", value: dispSymbol() + fmtDisp(toDisp(Math.round(t.avg))), foot: n + " 天行程" },
+    { label: "最高单日", value: dispSymbol() + fmtDisp(toDisp(t.max.v)),
       foot: t.total > 0 ? fit(dayLabel(t.max.idx) + " · " + (state.trip.days[t.max.idx].city || "未填城市"), cw - 32) : "暂无记录" },
-    { label: "剩余预算", value: "¥" + fmtInt(left), valueDanger: left < 0,
+    { label: "剩余预算", value: dispSymbol() + fmtDisp(toDisp(left)), valueDanger: left < 0,
       foot: pct >= 1 ? "已超支" : (pct >= .8 ? "接近预算" : "状态良好"),
       prog: Math.min(1, pct), over: pct >= 1 }
   ];
@@ -1261,9 +1402,9 @@ function renderReportImage(cb){
   ctx.fillText("TOTAL SPENT", donutCx, donutCy - 26);
   try{ ctx.letterSpacing = "0px"; }catch(e2){}
   ctx.fillStyle = IMG_COLORS.text; font(26, "700");
-  ctx.fillText("¥" + fmtInt(t.total), donutCx, donutCy + 6);
+  ctx.fillText(dispSymbol() + fmtDisp(toDisp(t.total)), donutCx, donutCy + 6);
   ctx.fillStyle = IMG_COLORS.muted; font(11, "400");
-  ctx.fillText("预算 ¥" + fmtInt(state.trip.budget), donutCx, donutCy + 26);
+  ctx.fillText("预算 " + dispSymbol() + fmtDisp(toDisp(state.trip.budget)), donutCx, donutCy + 26);
   ctx.fillStyle = pct >= 1 ? IMG_COLORS.danger : IMG_COLORS.ok; font(12, "600");
   ctx.fillText("已用 " + Math.round(pct * 100) + "%" + (pct >= 1 ? " · 超支" : ""), donutCx, donutCy + 46);
   ctx.textAlign = "left";
@@ -1285,7 +1426,7 @@ function renderReportImage(cb){
     ctx.fillStyle = IMG_COLORS.muted; font(11, "400");
     ctx.fillText(Math.round(t.total > 0 ? g.value / t.total * 100 : 0) + "%", lx + lw2, ly + 1);
     ctx.fillStyle = IMG_COLORS.text; font(13, "600");
-    ctx.fillText("¥" + fmtInt(g.value), lx + lw2 - 48, ly + 1);
+    ctx.fillText(dispSymbol() + fmtDisp(toDisp(g.value)), lx + lw2 - 48, ly + 1);
     ctx.textAlign = "left";
     ly += lh;
   });
@@ -1304,7 +1445,8 @@ function renderReportImage(cb){
     ctx.beginPath(); ctx.moveTo(plotL, gy); ctx.lineTo(plotR, gy); ctx.stroke();
     ctx.fillStyle = IMG_COLORS.muted; font(10, "400");
     ctx.textAlign = "right";
-    ctx.fillText("¥" + (gv >= 1000 ? Math.round(gv / 10) / 100 + "k" : Math.round(gv)), plotL - 6, gy + 3);
+    var dispGv = toDisp(gv);
+    ctx.fillText(dispSymbol() + (dispGv >= 1000 ? Math.round(dispGv / 10) / 100 + "k" : (isForeignMode() ? dispGv.toFixed(0) : Math.round(dispGv))), plotL - 6, gy + 3);
     ctx.textAlign = "left";
   }
   var slot = plotW / n, barW = Math.min(22, slot * .5);
@@ -1321,7 +1463,7 @@ function renderReportImage(cb){
     });
     if(dayV > 0 && di === t.max.idx){
       ctx.fillStyle = IMG_COLORS.accent; font(11, "600"); ctx.textAlign = "center";
-      ctx.fillText("¥" + fmtInt(dayV), cx, plotB - cum - 8);
+      ctx.fillText(dispSymbol() + fmtDisp(toDisp(dayV)), cx, plotB - cum - 8);
       ctx.textAlign = "left";
     }
     if(di % labelEvery === 0){
@@ -1465,30 +1607,79 @@ function animateNumber(el, to, format, dur){
 var fmtInt = function(n){ return Math.round(n).toLocaleString("zh-CN"); };
 
 /* ================= 渲染 ================= */
+function renderFxCard(){
+  var fx = state.trip.fx;
+  if(!fx.enabled){
+    fxCard.style.display = "none";
+    return;
+  }
+  fxCard.style.display = "flex";
+  var sym = fxSymbol(fx.currency);
+  fxCardRate.textContent = "1 " + fx.currency + " = ¥" + (Math.round(fx.rate * 10000) / 10000).toFixed(4).replace(/\.?0+$/, "");
+  fxCardMeta.textContent = fx.rateDate ? "汇率日期 " + fx.rateDate + " · 点击 ↻ 更新" : "手动设置 · 点击 ↻ 获取今日汇率";
+  fxModeForeignBtn.textContent = sym + " " + fx.currency;
+  document.querySelectorAll("#fxModeSwitch button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.mode === fx.inputMode);
+  });
+}
+
+/* 金额显示辅助：跟随输入模式切换人民币/外币 */
+function isForeignMode(){
+  return !!(state.trip.fx && state.trip.fx.enabled && state.trip.fx.inputMode === "foreign");
+}
+function toDisp(cny){
+  if(isForeignMode()) return cny / (state.trip.fx.rate || 1);
+  return cny;
+}
+function dispSymbol(){
+  if(isForeignMode()) return fxSymbol(state.trip.fx.currency);
+  return "¥";
+}
+function fmtDisp(n){
+  if(isForeignMode()){
+    // 外币：大额取整，小额保留1位
+    var v = Math.round(n * 10) / 10;
+    return v.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+  }
+  return fmtInt(n);
+}
+function dispUnit(){
+  if(isForeignMode()) return state.trip.fx.currency;
+  return "元";
+}
+
 function renderAll(animate){
   var t = totals();
   var n = state.trip.days.length;
   renderCards(t, animate);
   renderDonut(t, animate);
   renderBars(t, animate);
+  renderFxCard();
   document.getElementById("emptyState").style.display = t.total > 0 ? "none" : "flex";
   document.getElementById("tripNameTag").textContent = state.trip.name || "我的旅行";
   document.getElementById("headerSub").innerHTML =
     n + " 天行程" + (rangeStr() ? " · " + rangeStr() : "") +
-    ' · 总预算 <b>¥' + fmtInt(state.trip.budget) + '</b> · ' + state.trip.cats.map(function(c){ return c.label; }).join(' / ');
+    ' · 总预算 <b>' + dispSymbol() + fmtDisp(toDisp(state.trip.budget)) + '</b> · ' + state.trip.cats.map(function(c){ return c.label; }).join(' / ');
   document.getElementById("barTitle").textContent = n + " 天逐日花费";
-  document.getElementById("barHint").textContent = n + " 天合计 ¥" + fmtInt(t.total) + " · 点击柱子记账";
+  document.getElementById("barHint").textContent = n + " 天合计 " + dispSymbol() + fmtDisp(toDisp(t.total)) + " · 点击柱子记账";
 }
 
 function renderCards(t, animate){
   var dur = animate === false ? 300 : 900;
-  animateNumber(document.getElementById("vTotal"), t.total, fmtInt, dur);
-  animateNumber(document.getElementById("vAvg"), t.avg, function(n){
-    return n.toFixed(1).replace(/\.0$/, "").toLocaleString("zh-CN");
+  var foreign = isForeignMode();
+  var sym = dispSymbol();
+  var unit = dispUnit();
+  animateNumber(document.getElementById("vTotal"), toDisp(t.total), fmtDisp, dur);
+  document.querySelector("#vTotal + .unit").textContent = unit;
+  animateNumber(document.getElementById("vAvg"), toDisp(t.avg), function(n){
+    return foreign ? n.toLocaleString("zh-CN", { maximumFractionDigits: 1 }) : n.toFixed(1).replace(/\.0$/, "").toLocaleString("zh-CN");
   }, dur);
-  animateNumber(document.getElementById("vMax"), t.max.v, fmtInt, dur);
+  document.querySelector("#vAvg + .unit").textContent = unit + " / 天";
+  animateNumber(document.getElementById("vMax"), toDisp(t.max.v), fmtDisp, dur);
+  document.querySelector("#vMax + .unit").textContent = unit;
   var left = state.trip.budget - t.total;
-  animateNumber(document.getElementById("vLeft"), left, fmtInt, dur);
+  animateNumber(document.getElementById("vLeft"), toDisp(left), fmtDisp, dur);
+  document.querySelector("#vLeft + .unit").textContent = unit;
 
   var pct = state.trip.budget > 0 ? t.total / state.trip.budget : 0;
   document.getElementById("chipUsed").textContent = "预算使用 " + Math.round(pct * 100) + "%";
@@ -1510,11 +1701,11 @@ function renderCards(t, animate){
     note.innerHTML = '<span class="chip">' + esc(chipTxt) + "</span> " + dateTxt + noteTxt;
   }
 
-  document.getElementById("donutTotal").textContent = "¥" + fmtInt(t.total);
+  document.getElementById("donutTotal").textContent = sym + fmtDisp(toDisp(t.total));
   var st = document.getElementById("donutStatus");
   st.textContent = "已用 " + Math.round(pct * 100) + "%" + (pct >= 1 ? " · 已超支" : "");
   st.classList.toggle("over", pct >= 1);
-  document.getElementById("donutBudget").textContent = "¥" + fmtInt(state.trip.budget);
+  document.getElementById("donutBudget").textContent = sym + fmtDisp(toDisp(state.trip.budget));
 }
 
 /* -------- 环形图（类别 / 城市双模式） -------- */
@@ -1587,7 +1778,7 @@ function renderLegend(t){
     row.innerHTML =
       '<span class="sw" style="background:' + g.color + '"></span>' +
       '<span class="name">' + esc(g.label) + "</span>" +
-      '<span class="amt">¥' + fmtInt(g.value) + '</span>' +
+      '<span class="amt">' + dispSymbol() + fmtDisp(toDisp(g.value)) + '</span>' +
       '<span class="pct">' + (pct > 0 && pct < .1 ? "<0.1" : Math.round(pct)) + "%</span>";
     row.addEventListener("mouseenter", function(ev){ donutHover(i, true, ev); });
     row.addEventListener("mouseleave", function(ev){ donutHover(i, false, ev); });
@@ -1606,9 +1797,9 @@ function donutHover(i, on, ev){
     var pct = t.total > 0 ? (g.value / t.total * 100) : 0;
     showTooltip(
       '<span class="tt-title"><i style="background:' + g.color + '"></i>' + esc(g.label) + "</span>" +
-      '<div class="tt-row"><span>花费</span><b>¥' + fmtInt(g.value) + "</b></div>" +
+      '<div class="tt-row"><span>花费</span><b>' + dispSymbol() + fmtDisp(toDisp(g.value)) + "</b></div>" +
       '<div class="tt-row"><span>占比</span><b>' + pct.toFixed(1) + "%</b></div>" +
-      '<div class="tt-total"><span>全程合计</span><b>¥' + fmtInt(t.total) + "</b></div>",
+      '<div class="tt-total"><span>全程合计</span><b>' + dispSymbol() + fmtDisp(toDisp(t.total)) + "</b></div>",
       ev || null
     );
   } else {
@@ -1644,7 +1835,8 @@ function renderBars(t, animate){
     var txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
     txt.setAttribute("x", plotL - 8); txt.setAttribute("y", y + 3);
     txt.setAttribute("text-anchor", "end"); txt.setAttribute("class", "axis-t");
-    txt.textContent = "¥" + (v >= 1000 ? Math.round(v / 10) / 100 + "k" : Math.round(v));
+    var dispV = toDisp(v);
+    txt.textContent = dispSymbol() + (dispV >= 1000 ? Math.round(dispV / 10) / 100 + "k" : (isForeignMode() ? dispV.toFixed(0) : Math.round(dispV)));
     gridG.appendChild(txt);
   }
 
@@ -1689,7 +1881,7 @@ function renderBars(t, animate){
       lbl.setAttribute("text-anchor", "middle");
       lbl.setAttribute("class", "axis-t");
       lbl.setAttribute("fill", "#e8a14c");
-      lbl.textContent = "¥" + fmtInt(dayV);
+      lbl.textContent = dispSymbol() + fmtDisp(toDisp(dayV));
       g.appendChild(lbl);
     }
 
@@ -1746,7 +1938,7 @@ function barHover(di, on, ev){
     state.trip.cats.forEach(function(c){
       var v = state.trip.data[di][c.key] || 0;
       if(v > 0){
-        rows += '<div class="tt-row"><span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' + c.color + ';margin-right:5px"></i>' + c.label + "</span><b>¥" + fmtInt(v) + "</b></div>";
+        rows += '<div class="tt-row"><span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' + c.color + ';margin-right:5px"></i>' + c.label + "</span><b>" + dispSymbol() + fmtDisp(toDisp(v)) + "</b></div>";
       }
     });
     var d = state.trip.days[di];
@@ -1755,7 +1947,7 @@ function barHover(di, on, ev){
     showTooltip(
       '<span class="tt-title">' + title + noteHtml + "</span>" +
       rows +
-      '<div class="tt-total"><span>当日合计</span><b>¥' + fmtInt(t.perDay[di]) + "</b></div>",
+      '<div class="tt-total"><span>当日合计</span><b>' + dispSymbol() + fmtDisp(toDisp(t.perDay[di])) + "</b></div>",
       ev
     );
   } else {
@@ -1791,6 +1983,15 @@ var tripNameInput = document.getElementById("tripNameInput");
 var startDateInput = document.getElementById("startDateInput");
 var budgetInput = document.getElementById("budgetInput");
 var daysVal = document.getElementById("daysVal");
+var fxEnabled = document.getElementById("fxEnabled");
+var fxCurrency = document.getElementById("fxCurrency");
+var fxRate = document.getElementById("fxRate");
+var fxDetail = document.getElementById("fxDetail");
+var fxRateHint = document.getElementById("fxRateHint");
+var fxCard = document.getElementById("fxCard");
+var fxCardRate = document.getElementById("fxCardRate");
+var fxCardMeta = document.getElementById("fxCardMeta");
+var fxModeForeignBtn = document.getElementById("fxModeForeignBtn");
 
 function buildTableHead(){
   tableHead.innerHTML = "";
@@ -1904,37 +2105,53 @@ function buildTableBody(focusDay){
     tr.appendChild(tdCity);
 
     // 分类列
+    var isForeign = state.trip.fx.enabled && state.trip.fx.inputMode === "foreign";
+    var fxRate = state.trip.fx.rate || 1;
+    var fxSym = fxSymbol(state.trip.fx.currency);
     state.trip.cats.forEach(function(c){
       var tdi = document.createElement("td");
+      var wrap = document.createElement("div");
+      wrap.className = "cell-amt-wrap";
       var inp = document.createElement("input");
       inp.type = "text"; inp.className = "cell-amt"; inp.placeholder = "0";
       inp.setAttribute("inputmode", "text");
       inp.setAttribute("autocomplete", "off");
-      inp.value = state.trip.data[di][c.key];
+      var cnyVal = state.trip.data[di][c.key] || 0;
+      inp.value = isForeign && cnyVal > 0 ? (Math.round(cnyVal / fxRate * 100) / 100) : cnyVal;
       inp.setAttribute("data-day", di);
       inp.setAttribute("data-cat", c.key);
+      if(isForeign) inp.setAttribute("placeholder", fxSym + "0");
+
+      var fxHint = document.createElement("div");
+      fxHint.className = "cell-amt-fx";
+      if(isForeign && cnyVal > 0) fxHint.textContent = "≈¥" + fmtInt(cnyVal);
+      wrap.appendChild(inp);
+      wrap.appendChild(fxHint);
 
       inp.addEventListener("focus", function(){
-        inp.setAttribute("data-prev", String(state.trip.data[di][c.key]));  // 记住修改前的值，供 +X / -X 相对运算
+        var prev = state.trip.data[di][c.key] || 0;
+        inp.setAttribute("data-prev", String(isForeign ? Math.round(prev / fxRate * 100) / 100 : prev));
       });
 
       inp.addEventListener("input", function(){
         var s = inp.value.trim();
         if(s === "" || /^[\d.]+$/.test(s)){
-          // 纯数字：照旧即时写入
           inp.classList.remove("expr");
           var v = parseFloat(s);
-          state.trip.data[di][c.key] = isFinite(v) && v > 0 ? Math.round(v) : 0;
+          var cny = isFinite(v) && v > 0 ? (isForeign ? Math.round(v * fxRate) : Math.round(v)) : 0;
+          state.trip.data[di][c.key] = cny;
+          fxHint.textContent = isForeign && cny > 0 ? "≈¥" + fmtInt(cny) : "";
           renderAll(false);
           updateRowTotal(tr, di);
         }else{
-          // 表达式：先预览，不落账
           var pv = parseMoneyInput(s, parseFloat(inp.getAttribute("data-prev")) || 0);
           inp.classList.add("expr");
           if(pv != null){
+            var cnyPv = isForeign ? Math.round(pv * fxRate) : pv;
             var tmp = {};
             state.trip.cats.forEach(function(cc){ tmp[cc.key] = state.trip.data[di][cc.key]; });
-            tmp[c.key] = pv;
+            tmp[c.key] = cnyPv;
+            fxHint.textContent = isForeign && cnyPv > 0 ? "≈¥" + fmtInt(cnyPv) : "";
             updateRowTotal(tr, di, tmp);
           }else{
             updateRowTotal(tr, di, null, true);
@@ -1949,15 +2166,19 @@ function buildTableBody(focusDay){
         var v = parseMoneyInput(s, prev);
         if(v == null){
           toast("看不懂「" + s + "」— 已还原，试试 +35 或 60+35");
-          inp.value = state.trip.data[di][c.key];
+          var cur = state.trip.data[di][c.key] || 0;
+          inp.value = isForeign && cur > 0 ? (Math.round(cur / fxRate * 100) / 100) : cur;
           inp.classList.remove("expr");
+          fxHint.textContent = isForeign && cur > 0 ? "≈¥" + fmtInt(cur) : "";
           renderAll(false);
           updateRowTotal(tr, di);
           return;
         }
-        state.trip.data[di][c.key] = v;
-        inp.value = v;
+        var cny = isForeign ? Math.round(v * fxRate) : v;
+        state.trip.data[di][c.key] = cny;
+        inp.value = isForeign ? (Math.round(v * 100) / 100) : v;
         inp.classList.remove("expr");
+        fxHint.textContent = isForeign && cny > 0 ? "≈¥" + fmtInt(cny) : "";
         renderAll(false);
         updateRowTotal(tr, di);
       };
@@ -1966,7 +2187,7 @@ function buildTableBody(focusDay){
         if(e.key === "Enter"){ e.preventDefault(); commitExpr(); inp.blur(); }
       });
 
-      tdi.appendChild(inp);
+      tdi.appendChild(wrap);
       tr.appendChild(tdi);
     });
 
@@ -2030,7 +2251,7 @@ function renderCityChips(){
     chip.innerHTML =
       '<span class="sw" style="background:' + pickCityColor(name) + '"></span>' +
       '<span class="cn">' + esc(name) + '</span>' +
-      '<span class="amt">¥' + fmtInt(v) + "</span>" +
+      '<span class="amt">' + dispSymbol() + fmtDisp(toDisp(v)) + "</span>" +
       '<button class="x" type="button" aria-label="移除 ' + escAttr(name) + '">×</button>';
     chip.querySelector(".x").addEventListener("click", function(){
       state.trip.cities = state.trip.cities.filter(function(c){ return c !== name; });
@@ -2054,7 +2275,7 @@ function renderCatChips(){
     chip.innerHTML =
       '<span class="sw" style="background:' + c.color + '"></span>' +
       '<span class="cn">' + esc(c.label) + '</span>' +
-      '<span class="amt">¥' + fmtInt(v) + '</span>' +
+      '<span class="amt">' + dispSymbol() + fmtDisp(toDisp(v)) + '</span>' +
       '<button class="x" type="button" aria-label="删除 ' + escAttr(c.label) + '">×</button>';
     chip.querySelector(".x").addEventListener("click", function(){ removeCategory(c.key); });
     box.appendChild(chip);
@@ -2137,6 +2358,22 @@ function openModal(focusDay){
   renderCatChips();
   buildTableHead();
   buildTableBody(editingDay);
+  // 汇率设置初始化
+  if(fxCurrency.options.length === 0){
+    FX_CURRENCIES.forEach(function(c){
+      var opt = document.createElement("option");
+      opt.value = c.code; opt.textContent = c.label;
+      fxCurrency.appendChild(opt);
+    });
+  }
+  fxEnabled.checked = state.trip.fx.enabled;
+  fxDetail.style.display = state.trip.fx.enabled ? "" : "none";
+  fxCurrency.value = state.trip.fx.currency;
+  fxRate.value = state.trip.fx.rate;
+  fxRateHint.textContent = state.trip.fx.rateDate ? "汇率日期：" + state.trip.fx.rateDate : "";
+  document.querySelectorAll("#fxDetail .fx-mode-toggle button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.mode === state.trip.fx.inputMode);
+  });
   mask.classList.add("open");
   mask.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
@@ -2179,6 +2416,78 @@ document.getElementById("modalClose").addEventListener("click", function(){ clos
 document.getElementById("modalCancel").addEventListener("click", function(){ closeModal(false); });
 document.getElementById("modalSave").addEventListener("click", function(){ closeModal(true); });
 mask.addEventListener("click", function(e){ if(e.target === mask) closeModal(false); });
+
+/* 汇率设置交互 */
+fxEnabled.addEventListener("change", function(){
+  state.trip.fx.enabled = fxEnabled.checked;
+  fxDetail.style.display = fxEnabled.checked ? "" : "none";
+  if(!fxEnabled.checked) state.trip.fx.inputMode = "cny";
+  renderAll(false);
+});
+fxCurrency.addEventListener("change", function(){
+  state.trip.fx.currency = fxCurrency.value;
+  fxModeForeignBtn.textContent = fxSymbol(fxCurrency.value) + " " + fxCurrency.value;
+  renderAll(false);
+});
+fxRate.addEventListener("input", function(){
+  var v = parseFloat(fxRate.value);
+  state.trip.fx.rate = isFinite(v) && v > 0 ? v : 7.0;
+  state.trip.fx.rateDate = "";
+  fxRateHint.textContent = "";
+  renderAll(false);
+});
+document.getElementById("fxFetchBtn").addEventListener("click", function(){
+  var btn = document.getElementById("fxFetchBtn");
+  btn.textContent = "获取中…"; btn.disabled = true;
+  fetchFxRate(fxCurrency.value, function(rate, date){
+    btn.textContent = "获取今日汇率"; btn.disabled = false;
+    if(rate){
+      fxRate.value = rate;
+      state.trip.fx.rate = rate;
+      state.trip.fx.rateDate = date || new Date().toISOString().slice(0,10);
+      fxRateHint.textContent = "已获取 " + state.trip.fx.rateDate + " 汇率";
+      toast("汇率已更新：1 " + fxCurrency.value + " = ¥" + rate);
+      renderAll(false);
+    } else {
+      fxRateHint.textContent = "获取失败，请手动输入";
+      toast("汇率获取失败，请手动输入");
+    }
+  });
+});
+document.querySelectorAll("#fxDetail .fx-mode-toggle button").forEach(function(b){
+  b.addEventListener("click", function(){
+    state.trip.fx.inputMode = b.dataset.mode;
+    document.querySelectorAll("#fxDetail .fx-mode-toggle button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    if(mask.classList.contains("open")) buildTableBody(editingDay);
+    renderAll(false);
+  });
+});
+/* 主页汇率卡片交互 */
+document.querySelectorAll("#fxModeSwitch button").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(!state.trip.fx.enabled) return;
+    state.trip.fx.inputMode = b.dataset.mode;
+    save();
+    renderAll(false);
+  });
+});
+document.getElementById("fxRefreshBtn").addEventListener("click", function(){
+  if(!state.trip.fx.enabled) return;
+  var btn = document.getElementById("fxRefreshBtn");
+  btn.style.transform = "rotate(360deg)"; btn.style.transition = "transform .6s";
+  fetchFxRate(state.trip.fx.currency, function(rate, date){
+    btn.style.transform = "";
+    if(rate){
+      state.trip.fx.rate = rate;
+      state.trip.fx.rateDate = date || new Date().toISOString().slice(0,10);
+      save();
+      renderAll(false);
+      toast("汇率已更新");
+    } else {
+      toast("汇率获取失败");
+    }
+  });
+});
 document.addEventListener("keydown", function(e){
   if(e.key !== "Escape") return;
   if(mask.classList.contains("open")) closeModal(false);
