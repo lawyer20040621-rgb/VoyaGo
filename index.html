@@ -489,6 +489,18 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
 .switch-label{font-size:14px;color:#c8ccd6}
 .cell-amt-wrap{position:relative}
 .cell-amt-fx{position:absolute;bottom:-14px;left:2px;font-size:10px;color:#8b909b;white-space:nowrap;pointer-events:none}
+/* 多旅行 */
+.trip-switch-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#c8ccd6;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;font-family:inherit;vertical-align:middle;margin-left:6px;transition:background .15s}
+.trip-switch-btn:hover{background:rgba(255,255,255,.14)}
+.trip-list{display:flex;flex-direction:column;gap:8px}
+.trip-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;cursor:pointer;transition:all .15s}
+.trip-item:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+.trip-item.active{border-color:#e8a14c;background:rgba(232,161,76,.1)}
+.trip-item-info{flex:1;min-width:0}
+.trip-item-name{font-size:15px;font-weight:600;color:#e8eaf0;margin-bottom:3px}
+.trip-item-meta{font-size:12px;color:#8b909b}
+.trip-item-del{background:none;border:none;color:#8b909b;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px;transition:all .15s;flex-shrink:0}
+.trip-item-del:hover{color:#e0705f;background:rgba(224,112,95,.1)}
 </style>
 </head>
 <body>
@@ -501,7 +513,7 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
   <header>
     <div>
       <div class="kicker"><span class="dot"></span>VOYAGO<span class="kicker-sep">·</span>勇敢看世界</div>
-      <h1>Voyago <span class="dim">/ <span id="tripNameTag">我的旅行</span></span></h1>
+      <h1>Voyago <span class="dim">/ <span id="tripNameTag">我的旅行</span></span> <button class="trip-switch-btn" id="tripSwitchBtn" type="button" title="切换旅行">切换 ▾</button></h1>
       <div class="tagline">出发，就是答案<span class="tagline-en">— Just go.</span></div>
       <div class="sub" id="headerSub"></div>
     </div>
@@ -744,6 +756,60 @@ footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
   </div>
 </div>
 
+<!-- 旅行列表面板 -->
+<div class="modal-mask" id="tripListMask" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tripListTitle">
+    <div class="modal-head">
+      <h3 id="tripListTitle"><i></i>我的旅行</h3>
+      <button class="modal-close" id="tripListClose" aria-label="关闭" type="button">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="trip-list" id="tripList"></div>
+      <button class="btn primary" id="newTripBtn" type="button" style="width:100%;margin-top:14px">＋ 新建旅行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建旅行弹窗 -->
+<div class="modal-mask" id="newTripMask" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTripTitle">
+    <div class="modal-head">
+      <h3 id="newTripTitle"><i></i>新建旅行</h3>
+      <button class="modal-close" id="newTripClose" aria-label="关闭" type="button">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="newTripName">旅行名称</label>
+          <input type="text" id="newTripName" placeholder="如：云南之旅">
+        </div>
+        <div class="field">
+          <label for="newTripDate">开始日期（可选）</label>
+          <input type="date" id="newTripDate">
+        </div>
+        <div class="field">
+          <label for="newTripBudget">总预算（元）</label>
+          <input type="number" id="newTripBudget" min="0" step="100" value="4000">
+        </div>
+        <div class="field">
+          <label>旅行天数</label>
+          <div class="stepper">
+            <button type="button" id="newTripDaysMinus" aria-label="减少一天">−</button>
+            <span id="newTripDaysVal">7</span><span class="unit">天</span>
+            <button type="button" id="newTripDaysPlus" aria-label="增加一天">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="btns">
+        <button class="btn" id="newTripCancel" type="button">取消</button>
+        <button class="btn primary" id="newTripConfirm" type="button">创建</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="save-hint" id="saveHint">已保存 ✓</div>
 
 <script>
@@ -811,10 +877,43 @@ function seedTrip(){   // 空白行程：N 天空白天、零花销、无预设�
   return t;
 }
 
-var state = { trip: seedTrip() };
+var state = { trips: [seedTrip()], currentIdx: 0, trip: null };
+state.trip = state.trips[0];
 var savedSnapshot = null;   // modal 取消时回滚用
 var editingDay = -1;        // 当前 tooltip/hover 的天
 var donutMode = "cat";      // cat | city
+
+/* 多旅行辅助函数 */
+function selectTrip(idx){
+  if(idx < 0 || idx >= state.trips.length || idx === state.currentIdx) return;
+  state.currentIdx = idx;
+  state.trip = state.trips[idx];
+  save();
+  renderAll(true);
+}
+function createNewTrip(name, startDate, budget, days){
+  var t = freshTrip();
+  t.name = (name || "").trim() || "新旅行";
+  t.startDate = startDate || "";
+  t.budget = isFinite(budget) && budget >= 0 ? Math.round(budget) : 4000;
+  var n = Math.min(MAX_DAYS, Math.max(1, days || 7));
+  for(var i = 0; i < n; i++){ t.days.push(emptyDay()); t.data.push(emptyRowFor(t.cats)); }
+  state.trips.push(t);
+  state.currentIdx = state.trips.length - 1;
+  state.trip = t;
+  save();
+  renderAll(true);
+}
+function deleteTrip(idx){
+  if(state.trips.length <= 1){ toast("至少保留一个旅行"); return; }
+  var name = state.trips[idx].name;
+  if(!confirm("删除「" + name + "」？所有记账数据将丢失，不可恢复。")) return;
+  state.trips.splice(idx, 1);
+  if(state.currentIdx >= state.trips.length) state.currentIdx = state.trips.length - 1;
+  state.trip = state.trips[state.currentIdx];
+  save();
+  renderAll(true);
+}
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
@@ -871,19 +970,36 @@ function load(){
   try{
     var raw = localStorage.getItem(STORE_KEY);
     if(!raw) return;
-    state.trip = normalizeTrip(JSON.parse(raw));
+    var obj = JSON.parse(raw);
+    if(obj && Array.isArray(obj.trips)){
+      // 新格式：多旅行
+      state.trips = obj.trips.map(normalizeTrip);
+      state.currentIdx = Math.min(Math.max(0, obj.currentIdx || 0), state.trips.length - 1);
+    } else if(obj && Array.isArray(obj.days)){
+      // 旧格式：单个 trip，自动迁移
+      state.trips = [normalizeTrip(obj)];
+      state.currentIdx = 0;
+    } else {
+      return;
+    }
+    state.trip = state.trips[state.currentIdx];
   }catch(e){
     console.warn("本地数据损坏，已重建空白行程：", e);
-    state.trip = seedTrip();
+    state.trips = [seedTrip()];
+    state.currentIdx = 0;
+    state.trip = state.trips[0];
   }
 }
 function save(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state.trip)); }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({ trips: state.trips, currentIdx: state.currentIdx })); }
   catch(e){ console.warn("保存失败", e); }
 }
 function resetAll(){
-  state.trip = seedTrip();
-  localStorage.removeItem(STORE_KEY);
+  // 只清空当前旅行，保留其他旅行
+  var t = seedTrip();
+  state.trips[state.currentIdx] = t;
+  state.trip = t;
+  save();
   renderAll(true);
 }
 
@@ -976,13 +1092,14 @@ function fetchFxRate(currency, cb){
 function exportData(){
   var payload = {
     app: "solotrip-cost-tracker",
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
-    trip: state.trip
+    trips: state.trips,
+    currentIdx: state.currentIdx
   };
   var json = JSON.stringify(payload, null, 2);
   var d = new Date();
-  var name = "solotrip-backup-" + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".json";
+  var name = "voyago-backup-" + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".json";
   try{
     var blob = new Blob([json], {type: "application/json"});
     var url = URL.createObjectURL(blob);
@@ -997,7 +1114,7 @@ function exportData(){
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(json).then(
-        function(){ toast("备份已导出，同时复制到剪贴板 ✓"); },
+        function(){ toast("备份已导出（" + state.trips.length + " 个旅行），同时复制到剪贴板 ✓"); },
         function(){ toast("备份文件已下载 ✓"); }
       );
     } else {
@@ -1013,12 +1130,27 @@ function importData(file){
   reader.onload = function(){
     try{
       var obj = JSON.parse(reader.result);
-      var trip = obj && obj.trip && typeof obj.trip === "object" ? obj.trip : obj;
-      state.trip = normalizeTrip(trip);
+      if(obj && Array.isArray(obj.trips)){
+        // 新格式：多旅行，覆盖导入
+        state.trips = obj.trips.map(normalizeTrip);
+        state.currentIdx = Math.min(Math.max(0, obj.currentIdx || 0), state.trips.length - 1);
+      } else if(obj && obj.trip && typeof obj.trip === "object"){
+        // 旧格式：单个 trip，添加为新旅行
+        state.trips.push(normalizeTrip(obj.trip));
+        state.currentIdx = state.trips.length - 1;
+      } else if(obj && Array.isArray(obj.days)){
+        // 直接是 trip 对象
+        state.trips.push(normalizeTrip(obj));
+        state.currentIdx = state.trips.length - 1;
+      } else {
+        alert("导入失败：所选文件不是有效的备份 JSON");
+        return;
+      }
+      state.trip = state.trips[state.currentIdx];
       save();
       renderAll(true);
       closeModal(false);
-      toast("备份导入成功 ✓");
+      toast("备份导入成功 ✓（共 " + state.trips.length + " 个旅行）");
     }catch(e){
       alert("导入失败：所选文件不是有效的备份 JSON");
     }
@@ -1648,6 +1780,71 @@ function dispUnit(){
   return "元";
 }
 
+/* 多旅行：列表渲染与弹窗控制 */
+function renderTripList(){
+  tripListEl.innerHTML = "";
+  state.trips.forEach(function(trip, idx){
+    var t = (function(){
+      var perCat = {}, perCity = {}, perDay = [], total = 0, max = { idx: 0, v: 0 };
+      trip.cats.forEach(function(c){ perCat[c.key] = 0; });
+      trip.data.forEach(function(d, i){
+        var dt = 0;
+        trip.cats.forEach(function(c){ perCat[c.key] += d[c.key] || 0; dt += d[c.key] || 0; });
+        perDay.push(dt); total += dt;
+        if(dt > max.v){ max.v = dt; max.idx = i; }
+      });
+      trip.days.forEach(function(d, i){
+        var cn = d.city;
+        if(cn){ perCity[cn] = (perCity[cn] || 0) + perDay[i]; }
+      });
+      return { total: total, perDay: perDay, avg: trip.days.length ? total / trip.days.length : 0 };
+    })();
+    var item = document.createElement("div");
+    item.className = "trip-item" + (idx === state.currentIdx ? " active" : "");
+    item.innerHTML =
+      '<div class="trip-item-info">' +
+        '<div class="trip-item-name">' + esc(trip.name || "未命名旅行") + '</div>' +
+        '<div class="trip-item-meta">' + trip.days.length + ' 天 · 总花费 ¥' + fmtInt(t.total) + (trip.startDate ? ' · ' + trip.startDate : "") + '</div>' +
+      '</div>' +
+      '<button class="trip-item-del" type="button" aria-label="删除此旅行" data-idx="' + idx + '">×</button>';
+    item.addEventListener("click", function(e){
+      if(e.target.classList.contains("trip-item-del")) return;
+      selectTrip(idx);
+      closeTripList();
+    });
+    item.querySelector(".trip-item-del").addEventListener("click", function(e){
+      e.stopPropagation();
+      deleteTrip(idx);
+      renderTripList();
+    });
+    tripListEl.appendChild(item);
+  });
+}
+function openTripList(){
+  renderTripList();
+  tripListMask.classList.add("open");
+  tripListMask.setAttribute("aria-hidden", "false");
+}
+function closeTripList(){
+  tripListMask.classList.remove("open");
+  tripListMask.setAttribute("aria-hidden", "true");
+}
+function openNewTrip(){
+  document.getElementById("newTripName").value = "";
+  document.getElementById("newTripDate").value = "";
+  document.getElementById("newTripBudget").value = 4000;
+  newTripDays = 7;
+  document.getElementById("newTripDaysVal").textContent = newTripDays;
+  closeTripList();
+  newTripMask.classList.add("open");
+  newTripMask.setAttribute("aria-hidden", "false");
+  setTimeout(function(){ document.getElementById("newTripName").focus(); }, 60);
+}
+function closeNewTrip(){
+  newTripMask.classList.remove("open");
+  newTripMask.setAttribute("aria-hidden", "true");
+}
+
 function renderAll(animate){
   var t = totals();
   var n = state.trip.days.length;
@@ -1992,6 +2189,11 @@ var fxCard = document.getElementById("fxCard");
 var fxCardRate = document.getElementById("fxCardRate");
 var fxCardMeta = document.getElementById("fxCardMeta");
 var fxModeForeignBtn = document.getElementById("fxModeForeignBtn");
+/* 多旅行 */
+var tripListMask = document.getElementById("tripListMask");
+var tripListEl = document.getElementById("tripList");
+var newTripMask = document.getElementById("newTripMask");
+var newTripDays = 7;
 
 function buildTableHead(){
   tableHead.innerHTML = "";
@@ -2417,6 +2619,29 @@ document.getElementById("modalCancel").addEventListener("click", function(){ clo
 document.getElementById("modalSave").addEventListener("click", function(){ closeModal(true); });
 mask.addEventListener("click", function(e){ if(e.target === mask) closeModal(false); });
 
+/* 多旅行事件绑定 */
+document.getElementById("tripSwitchBtn").addEventListener("click", openTripList);
+document.getElementById("tripListClose").addEventListener("click", closeTripList);
+tripListMask.addEventListener("click", function(e){ if(e.target === tripListMask) closeTripList(); });
+document.getElementById("newTripBtn").addEventListener("click", openNewTrip);
+document.getElementById("newTripClose").addEventListener("click", closeNewTrip);
+document.getElementById("newTripCancel").addEventListener("click", closeNewTrip);
+newTripMask.addEventListener("click", function(e){ if(e.target === newTripMask) closeNewTrip(); });
+document.getElementById("newTripDaysMinus").addEventListener("click", function(){
+  if(newTripDays > 1){ newTripDays--; document.getElementById("newTripDaysVal").textContent = newTripDays; }
+});
+document.getElementById("newTripDaysPlus").addEventListener("click", function(){
+  if(newTripDays < MAX_DAYS){ newTripDays++; document.getElementById("newTripDaysVal").textContent = newTripDays; }
+});
+document.getElementById("newTripConfirm").addEventListener("click", function(){
+  var name = document.getElementById("newTripName").value;
+  var date = document.getElementById("newTripDate").value;
+  var budget = parseFloat(document.getElementById("newTripBudget").value);
+  createNewTrip(name, date, budget, newTripDays);
+  closeNewTrip();
+  toast("新旅行已创建 ✓");
+});
+
 /* 汇率设置交互 */
 fxEnabled.addEventListener("change", function(){
   state.trip.fx.enabled = fxEnabled.checked;
@@ -2492,6 +2717,8 @@ document.addEventListener("keydown", function(e){
   if(e.key !== "Escape") return;
   if(mask.classList.contains("open")) closeModal(false);
   else if(imgMask.classList.contains("open")) closeImgPreview();
+  else if(newTripMask.classList.contains("open")) closeNewTrip();
+  else if(tripListMask.classList.contains("open")) closeTripList();
 });
 // 记账表滚动：按需给吸顶表头/吸左天数列挂投影
 var tableWrapEl = document.querySelector(".table-wrap");
@@ -2500,10 +2727,10 @@ tableWrapEl.addEventListener("scroll", function(){
   tableWrapEl.classList.toggle("scroll-x", tableWrapEl.scrollLeft > 2);
 });
 document.getElementById("resetBtn").addEventListener("click", function(){
-  if(confirm("确定清空全部数据？将恢复为空白行程（7 天空白天、零花销）。")) resetAll();
+  if(confirm("确定清空当前旅行的所有数据？将恢复为空白行程（其他旅行不受影响）。")) resetAll();
 });
 document.getElementById("resetFooter").addEventListener("click", function(){
-  if(confirm("确定清空全部数据？")) resetAll();
+  if(confirm("确定清空当前旅行的所有数据？")) resetAll();
 });
 // 导出 / 导入备份
 document.getElementById("exportBtn").addEventListener("click", function(){ exportData(); });
