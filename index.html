@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0e13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Voyago">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Voyago — 勇敢看世界 · 旅行记账</title>
+<link rel="icon" href="icon-192.png">
+<style>
+/* ============ 基础 ============ */
+:root{
+  --bg:#0b0e13;
+  --panel:rgba(255,255,255,.035);
+  --panel-hover:rgba(255,255,255,.055);
+  --line:rgba(255,255,255,.08);
+  --line-soft:rgba(255,255,255,.05);
+  --text:#e8e6dc;
+  --muted:#8b909b;
+  --accent:#e8a14c;
+  --accent-soft:rgba(232,161,76,.14);
+  --danger:#e0705f;
+  --ok:#5bb8a6;
+  --c0:#e8a14c; /* 交通 */
+  --c1:#5bb8a6; /* 住宿 */
+  --c2:#e0705f; /* 餐饮 */
+  --c3:#d4b95c; /* 门票活动 */
+  --c4:#c98aa0; /* 购物 */
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100dvh;
+  overflow-x:hidden;
+}
+/* 背景网格 */
+.bg-grid{
+  position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 100%);
+}
+.bg-glow{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:
+    radial-gradient(600px 340px at 18% -8%,rgba(232,161,76,.10),transparent 70%),
+    radial-gradient(700px 400px at 88% -12%,rgba(91,184,166,.08),transparent 70%),
+    radial-gradient(900px 500px at 50% 115%,rgba(232,161,76,.05),transparent 70%);
+}
+.wrap{
+  max-width:1240px;margin:0 auto;padding:36px 24px 56px;
+}
+
+/* ============ Header ============ */
+header{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px;
+  position:relative;
+}
+header::after{
+  content:"";position:absolute;left:0;bottom:-1px;height:1px;width:120px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+}
+.kicker{
+  font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:10px;
+}
+.kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px rgba(232,161,76,.7)}
+.kicker .kicker-sep{opacity:.45;margin:0 4px}
+.tagline{margin-top:7px;font-size:13.5px;color:var(--accent);letter-spacing:.04em;font-weight:600}
+.tagline .tagline-en{color:var(--muted);font-style:italic;font-weight:400;font-size:12px;letter-spacing:.01em;margin-left:4px}
+h1{font-size:clamp(26px,4vw,38px);font-weight:700;letter-spacing:-.02em;margin-top:8px}
+h1 .dim{color:var(--muted);font-weight:600}
+.sub{font-size:13px;color:var(--muted);margin-top:6px}
+.sub b{color:var(--text);font-weight:600}
+.header-actions{display:flex;gap:10px;flex-shrink:0}
+.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  font-size:13px;padding:9px 16px;border-radius:10px;cursor:pointer;
+  transition:transform .18s cubic-bezier(.16,1,.3,1),background .2s,border-color .2s;
+  font-family:inherit;letter-spacing:.02em;
+}
+.btn:hover{background:var(--panel-hover);border-color:rgba(232,161,76,.45)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{
+  background:var(--accent-soft);border-color:rgba(232,161,76,.5);color:var(--accent);
+}
+.btn.primary:hover{background:rgba(232,161,76,.22)}
+.btn.ghost{border-style:dashed;color:var(--muted)}
+.btn.ghost:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ============ 数据卡片 ============ */
+.cards{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px;
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:18px 18px 16px;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  opacity:0;transform:translateY(14px);
+  transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1),
+             border-color .25s,background .25s;
+}
+.card.in{opacity:1;transform:none}
+.card:hover{border-color:rgba(255,255,255,.16);background:var(--panel-hover)}
+.card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent 70%);
+  opacity:0;transition:opacity .25s;
+}
+.card:hover::before{opacity:1}
+.card .label{
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:7px;
+}
+.card .label svg{opacity:.7}
+.card .value{
+  font-size:clamp(24px,2.6vw,30px);font-weight:700;margin-top:10px;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+}
+.card .value .unit{font-size:.55em;font-weight:600;color:var(--muted);margin-left:3px}
+.card .foot{font-size:12px;color:var(--muted);margin-top:8px;display:flex;align-items:center;gap:6px}
+.card .foot .chip{
+  font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--muted);
+}
+.card .foot .up{color:var(--ok)}
+.card .foot .warn{color:var(--danger)}
+/* 剩余预算进度条 */
+.progress{height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:12px;overflow:hidden}
+.progress i{
+  display:block;height:100%;border-radius:99px;width:0;
+  background:linear-gradient(90deg,var(--ok),var(--accent));
+  transition:width 1s cubic-bezier(.16,1,.3,1),background .4s;
+}
+.progress i.over{background:linear-gradient(90deg,var(--danger),var(--danger))}
+.progress i.hot{background:linear-gradient(90deg,var(--accent),var(--danger))}
+
+/* ============ 图表区 ============ */
+.charts{
+  display:grid;grid-template-columns:400px 1fr;gap:14px;
+}
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:20px 20px 16px;position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  opacity:0;transform:translateY(16px);
+  transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1);
+}
+.panel.in{opacity:1;transform:none}
+.panel h2{
+  font-size:14px;font-weight:600;letter-spacing:.02em;
+  display:flex;align-items:center;gap:8px;
+}
+.panel h2 .hint{font-size:11px;color:var(--muted);font-weight:400;margin-left:auto;letter-spacing:0}
+.seg-toggle{
+  display:inline-flex;margin-left:auto;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:99px;padding:2px;gap:2px;
+}
+.seg-toggle button{
+  appearance:none;border:none;background:none;color:var(--muted);
+  font-size:11.5px;padding:4px 12px;border-radius:99px;cursor:pointer;font-family:inherit;
+  transition:background .2s,color .2s;
+}
+.seg-toggle button:hover{color:var(--text)}
+.seg-toggle button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.donut-body{display:flex;align-items:center;gap:8px;margin-top:8px}
+.donut-wrap{position:relative;width:236px;height:236px;flex-shrink:0}
+.donut-wrap svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.donut-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  pointer-events:none;text-align:center;
+}
+.donut-center .t1{font-size:11px;color:var(--muted);letter-spacing:.14em}
+.donut-center .t2{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.02em}
+.donut-center .t3{font-size:11px;color:var(--muted);margin-top:4px}
+.donut-center .t3 b{color:var(--accent);font-weight:600}
+.donut-center .t4{font-size:12px;margin-top:6px;font-weight:600;color:var(--ok)}
+.donut-center .t4.over{color:var(--danger)}
+.seg{fill:none;stroke-width:26;cursor:pointer;transition:stroke-width .2s,opacity .2s}
+.seg:hover{stroke-width:31;filter:brightness(1.12)}
+.seg.dim{opacity:.25}
+/* 图例 */
+.legend{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0;max-height:238px;overflow-y:auto}
+.legend::-webkit-scrollbar{width:5px}
+.legend::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:99px}
+.legend-item{
+  display:flex;align-items:center;gap:10px;cursor:default;
+  padding:7px 9px;border-radius:10px;border:1px solid transparent;
+  transition:background .2s,border-color .2s;
+}
+.legend-item:hover{background:rgba(255,255,255,.045);border-color:var(--line-soft)}
+.legend-item .sw{
+  width:10px;height:10px;border-radius:3px;flex-shrink:0;
+}
+.legend-item .name{font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend-item .amt{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.legend-item .pct{font-size:11px;color:var(--muted);width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.legend-item.dim{opacity:.35}
+
+/* 柱状图 */
+.bar-wrap{position:relative;margin-top:6px}
+.bar-wrap svg{width:100%;height:auto;display:block}
+.bar-col{transition:opacity .2s}
+.bar-col:hover{opacity:.92}
+.bar-col.dim{opacity:.3}
+.axis-t{fill:var(--muted);font-size:10px;font-family:inherit;font-variant-numeric:tabular-nums}
+.axis-x{fill:var(--muted);font-size:11px;font-family:inherit}
+.axis-x.city{fill:rgba(232,161,76,.85);font-size:10px}
+.grid-line{stroke:rgba(255,255,255,.06);stroke-width:1}
+.bar-seg{transition:opacity .2s}
+
+/* 空状态 */
+.empty-state{
+  display:none;align-items:center;justify-content:center;gap:12px;
+  padding:34px 16px;color:var(--muted);font-size:13px;border:1px dashed var(--line);
+  border-radius:12px;margin-top:14px;
+}
+
+/* ============ Tooltip ============ */
+#tooltip{
+  position:fixed;z-index:50;pointer-events:none;opacity:0;
+  background:rgba(15,19,26,.96);border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;padding:10px 13px;font-size:12px;line-height:1.7;
+  box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transform:translateY(4px);
+  transition:opacity .15s,transform .15s;
+  max-width:240px;
+}
+#tooltip.show{opacity:1;transform:none}
+#tooltip .tt-title{font-weight:600;font-size:12.5px;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+#tooltip .tt-title i{width:8px;height:8px;border-radius:2px;display:inline-block}
+#tooltip .tt-row{display:flex;justify-content:space-between;gap:18px;color:var(--muted)}
+#tooltip .tt-row b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+#tooltip .tt-total{display:flex;justify-content:space-between;gap:18px;margin-top:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.09)}
+#tooltip .tt-total b{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ============ Modal ============ */
+.modal-mask{
+  position:fixed;inset:0;z-index:100;background:rgba(5,7,10,.72);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.modal-mask.open{opacity:1;pointer-events:auto}
+.modal{
+  width:100%;max-width:860px;max-height:90dvh;display:flex;flex-direction:column;
+  background:#10151d;border:1px solid rgba(255,255,255,.12);border-radius:18px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);
+  transform:translateY(20px) scale(.98);
+  transition:transform .3s cubic-bezier(.16,1,.3,1);
+  overflow:hidden;
+}
+.modal-mask.open .modal{transform:none}
+.modal-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 22px;border-bottom:1px solid var(--line);
+}
+.modal-head h3{font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px}
+.modal-head h3 i{width:8px;height:8px;border-radius:2px;background:var(--accent);display:inline-block}
+.modal-close{
+  background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;
+  padding:4px 8px;border-radius:8px;transition:background .2s,color .2s;
+}
+.modal-close:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.modal-body{padding:18px 22px;overflow-y:auto;flex:1}
+
+/* 分区 */
+.sec{margin-bottom:22px}
+.sec:last-child{margin-bottom:2px}
+.sec-title{
+  font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;font-weight:600;
+}
+.sec-title .hint{font-size:11px;color:var(--muted);letter-spacing:0;text-transform:none;font-weight:400}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11.5px;color:var(--muted)}
+.field input[type="text"],.field input[type="number"],.field input[type="date"]{
+  width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:13px;font-family:inherit;
+  transition:border-color .2s,background .2s;
+}
+.field input:focus{outline:none;border-color:var(--accent);background:rgba(232,161,76,.06)}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:fit-content;background:rgba(255,255,255,.04)}
+.stepper button{background:none;border:none;color:var(--text);width:34px;height:34px;font-size:16px;cursor:pointer;transition:background .15s;font-family:inherit}
+.stepper button:hover{background:rgba(255,255,255,.09)}
+.stepper span{width:46px;text-align:center;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.stepper .unit{width:auto;padding-left:2px;font-weight:400;font-size:12px;color:var(--muted)}
+
+/* 城市库 */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip-empty{font-size:12px;color:var(--muted);line-height:1.8}
+.chip-city{
+  display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.045);
+  border:1px solid var(--line);border-radius:99px;padding:6px 8px 6px 11px;font-size:12.5px;
+}
+.chip-city .sw{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.chip-city .cn{font-weight:600}
+.chip-city .amt{color:var(--muted);font-variant-numeric:tabular-nums}
+.chip-city .x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0 3px;border-radius:50%;transition:color .15s}
+.chip-city .x:hover{color:var(--danger)}
+.add-city{display:flex;gap:8px}
+.add-city input{
+  flex:1;max-width:260px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:13px;font-family:inherit;
+  transition:border-color .2s,background .2s;
+}
+.add-city input:focus{outline:none;border-color:var(--accent);background:rgba(232,161,76,.06)}
+
+/* 记账表（内部滚动：表头吸顶、天数列吸左，翻再多天也能对上类别） */
+.table-wrap{
+  overflow:auto;max-height:min(54vh,480px);
+  border:1px solid var(--line-soft);border-radius:12px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;
+}
+.table-wrap::-webkit-scrollbar{width:8px;height:8px}
+.table-wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+.table-wrap::-webkit-scrollbar-corner{background:transparent}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1000px}
+th{
+  position:sticky;top:0;z-index:3;background:#10151d;
+  font-size:11px;letter-spacing:.08em;color:var(--muted);text-align:right;font-weight:500;
+  padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+th:first-child,th.day-col{text-align:left}
+th:first-child{left:0;z-index:4}
+td{padding:6px 5px;border-bottom:1px solid var(--line-soft);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.day-col{position:sticky;left:0;z-index:2;text-align:left;background:#10151d}
+tr.hl td.day-col{
+  background-color:#10151d;
+  background-image:linear-gradient(rgba(232,161,76,.07),rgba(232,161,76,.07));
+}
+/* 键盘 Tab / 定位聚焦时别被吸顶表头挡住 */
+#tableBody tr,#tableBody input{scroll-margin-top:46px}
+/* 滚动后给吸顶表头 / 吸左天数列加投影提示 */
+.table-wrap.scroll-y thead th{box-shadow:0 10px 12px -10px rgba(0,0,0,.6)}
+.table-wrap.scroll-x .day-col{box-shadow:inset -1px 0 0 var(--line),10px 0 12px -10px rgba(0,0,0,.5)}
+.table-wrap.scroll-x.scroll-y thead th.day-col{box-shadow:inset -1px 0 0 var(--line),10px 0 12px -10px rgba(0,0,0,.5),0 10px 12px -10px rgba(0,0,0,.6)}
+td.day-col .d{font-size:12.5px;font-weight:600}
+td input{
+  width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:13px;text-align:right;
+  font-family:inherit;font-variant-numeric:tabular-nums;
+  transition:border-color .2s,background .2s;
+}
+td input:focus{outline:none;border-color:var(--accent);background:rgba(232,161,76,.06)}
+input.cell-amt{width:74px}
+input.cell-amt.expr{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px rgba(232,161,76,.12)}
+.total-cell.preview{color:var(--accent);font-style:italic}
+input.cell-city{width:116px;text-align:left}
+.note-wrap{margin-top:2px;line-height:1.3}
+.note-toggle{display:inline-block;font-size:11px;color:var(--muted);cursor:pointer;opacity:.55;transition:opacity .15s,color .15s;user-select:none;padding:1px 0}
+.note-toggle:hover,.note-toggle:focus{opacity:1;color:var(--accent);outline:none}
+.note-toggle.has-note{color:var(--text);opacity:.7}
+.note-toggle .note-txt{max-width:108px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.cell-note-edit{display:none;width:116px;text-align:left;font-size:12px;margin-top:1px}
+.cell-note-edit.show{display:inline-block}
+td.total-cell{font-weight:700;color:var(--text)}
+td.total-cell.hot{color:var(--accent)}
+tr.hl td{background:rgba(232,161,76,.07)}
+tr.hl td:first-child{border-left:2px solid var(--accent)}
+.del{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 7px;border-radius:6px;line-height:1;transition:color .15s,background .15s}
+.del:hover{color:var(--danger);background:rgba(224,112,95,.12)}
+.add-day{margin-top:10px}
+.modal-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 22px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);
+}
+.modal-foot .note{font-size:11.5px;color:var(--muted)}
+.modal-foot .btns{display:flex;gap:10px}
+.save-hint{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);z-index:120;
+  background:rgba(16,21,29,.96);border:1px solid rgba(232,161,76,.4);border-radius:99px;
+  padding:10px 20px;font-size:13px;color:var(--accent);opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;box-shadow:0 12px 32px rgba(0,0,0,.5);white-space:nowrap}
+.save-hint.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 图片预览弹窗 */
+.img-modal{max-width:1000px}
+.img-preview-body{display:flex;justify-content:center;background:rgba(0,0,0,.28);padding:16px}
+.img-preview-body img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+
+/* 加载覆盖 */
+#loader{
+  position:fixed;inset:0;z-index:200;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  transition:opacity .5s,visibility .5s;
+}
+#loader.hide{opacity:0;visibility:hidden}
+.loader-ring{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.1);border-top-color:var(--accent);animation:spin 1s linear infinite}
+.loader-txt{font-size:11px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+footer{margin-top:26px;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer .hint-btn{cursor:pointer;border-bottom:1px dashed var(--line);transition:color .2s,border-color .2s}
+footer .hint-btn:hover{color:var(--accent);border-color:var(--accent)}
+footer .foot-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+footer .mini-btn{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);font-size:11.5px;padding:4px 12px;border-radius:999px;cursor:pointer;transition:all .2s}
+footer .mini-btn:hover{color:var(--accent);border-color:var(--accent)}
+/* ============ 品牌理念区（单句轮播） ============ */
+.manifesto{
+  margin-top:24px;padding:22px 24px 18px;
+  border:1px solid var(--line-soft);border-radius:16px;
+  background:linear-gradient(140deg,rgba(232,161,76,.06),rgba(255,255,255,.015) 55%,transparent);
+  overflow:hidden;position:relative;text-align:center;
+}
+.manifesto::after{
+  content:"V";position:absolute;right:-14px;bottom:-30px;
+  font-size:120px;font-weight:800;line-height:1;color:rgba(232,161,76,.05);
+  font-style:italic;pointer-events:none;
+}
+.m-quote{
+  position:relative;min-height:50px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:5px;padding:0 8px;
+}
+.m-quote .zh{font-size:17px;font-weight:700;color:var(--text);letter-spacing:.05em}
+.m-quote .en{font-size:11.5px;color:var(--muted);font-style:italic;letter-spacing:.03em}
+.m-quote .zh,.m-quote .en{transition:opacity .4s ease,transform .4s ease}
+.m-quote.fade .zh,.m-quote.fade .en{opacity:0;transform:translateY(9px)}
+.m-dots{display:flex;gap:7px;justify-content:center;margin-top:14px}
+.m-dot{
+  width:5px;height:5px;border-radius:50%;background:var(--line);
+  cursor:pointer;padding:0;border:0;transition:all .3s;
+}
+.m-dot:hover{background:var(--muted)}
+.m-dot.active{background:var(--accent);box-shadow:0 0 8px rgba(232,161,76,.6)}
+@media (prefers-reduced-motion: reduce){
+  .m-quote .zh,.m-quote .en{transition:none}
+}
+#toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(16px);background:rgba(26,28,34,.97);border:1px solid var(--line);color:#e8eaed;font-size:13px;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:999}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ 响应式 ============ */
+@media (max-width:1020px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .charts{grid-template-columns:1fr}
+  .donut-body{justify-content:center}
+  .settings-grid{grid-template-columns:1fr 1fr}
+}
+@media (max-width:560px){
+  .wrap{padding:22px 14px 40px}
+  header{flex-direction:column;align-items:flex-start}
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .card{padding:14px}
+  .donut-body{flex-direction:column}
+  .legend{width:100%}
+  .settings-grid{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+
+<div id="loader"><div class="loader-ring"></div><div class="loader-txt">Voyago · Loading</div></div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker"><span class="dot"></span>VOYAGO<span class="kicker-sep">·</span>勇敢看世界</div>
+      <h1>Voyago <span class="dim">/ <span id="tripNameTag">我的旅行</span></span></h1>
+      <div class="tagline">出发，就是答案<span class="tagline-en">— Just go.</span></div>
+      <div class="sub" id="headerSub"></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="resetBtn" type="button">清空全部</button>
+      <button class="btn primary" id="editBtn" type="button">行程与记账</button>
+    </div>
+  </header>
+
+  <section class="cards" id="cards">
+    <div class="card" data-i="0">
+      <div class="label"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#e8a14c" stroke-width="1.6"/></svg>总花费</div>
+      <div class="value"><span id="vTotal">0</span><span class="unit">元</span></div>
+      <div class="foot"><span class="chip" id="chipUsed">预算使用 0%</span></div>
+    </div>
+    <div class="card" data-i="1">
+      <div class="label"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><rect x="2" y="4" width="2.4" height="6" rx="1" fill="#5bb8a6"/><rect x="4.8" y="2" width="2.4" height="8" rx="1" fill="#5bb8a6"/><rect x="7.6" y="5" width="2.4" height="5" rx="1" fill="#5bb8a6"/></svg>日均花费</div>
+      <div class="value"><span id="vAvg">0</span><span class="unit">元 / 天</span></div>
+      <div class="foot"><span id="avgNote"></span></div>
+    </div>
+    <div class="card" data-i="2">
+      <div class="label"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1l1.8 3.6L12 5.2 9 8l.7 4L6 10.2 2.3 12 3 8 0 5.2l4.2-.6L6 1z" fill="#e0705f"/></svg>最高单日</div>
+      <div class="value"><span id="vMax">0</span><span class="unit">元</span></div>
+      <div class="foot" id="maxNote"></div>
+    </div>
+    <div class="card" data-i="3">
+      <div class="label"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 0l6 12H0L6 0z" fill="#d4b95c"/></svg>剩余预算</div>
+      <div class="value"><span id="vLeft">0</span><span class="unit">元</span></div>
+      <div class="progress"><i id="progressBar"></i></div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="panel" id="donutPanel">
+      <h2>费用占比
+        <span class="seg-toggle" id="donutToggle" role="tablist">
+          <button type="button" data-mode="cat" class="on">按类别</button>
+          <button type="button" data-mode="city">按城市</button>
+        </span>
+      </h2>
+      <div class="donut-body">
+        <div class="donut-wrap">
+          <svg id="donutSvg" viewBox="0 0 240 240" aria-label="费用占比环形图">
+            <circle cx="120" cy="120" r="78" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="26"/>
+            <g id="segGroup"></g>
+          </svg>
+          <div class="donut-center">
+            <div class="t1">TOTAL SPENT</div>
+            <div class="t2" id="donutTotal">¥0</div>
+            <div class="t3">预算 <b id="donutBudget">¥4,000</b></div>
+            <div class="t4" id="donutStatus">已用 0%</div>
+          </div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="barPanel">
+      <h2><span id="barTitle">逐日花费</span> <span class="hint" id="barHint">点击柱子快速记账</span></h2>
+      <div class="bar-wrap">
+        <svg id="barSvg" viewBox="0 0 560 292" preserveAspectRatio="xMidYMid meet" aria-label="逐日花费柱状图">
+          <g id="gridG"></g>
+          <g id="barsG"></g>
+          <g id="labelsG"></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <div class="empty-state" id="emptyState">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b909b" stroke-width="1.6"><path d="M12 8v5m0 3h.01"/><circle cx="12" cy="12" r="9"/></svg>
+    还没有任何花费记录 — 点击右上角「行程与记账」添加城市与每日花销
+  </div>
+
+  <div class="manifesto">
+    <div class="m-quote" id="mQuote" aria-live="polite">
+      <span class="zh" id="mQuoteZh"></span>
+      <span class="en" id="mQuoteEn"></span>
+    </div>
+    <div class="m-dots" id="mDots"></div>
+  </div>
+
+  <footer>
+    <span>数据保存在本地浏览器 (localStorage)，刷新不丢失 · 点击图表元素可快速修改</span>
+    <span class="foot-actions">
+      <button class="mini-btn" id="excelBtn" type="button">导出 Excel</button>
+      <button class="mini-btn" id="imgBtn" type="button">导出图片</button>
+      <button class="mini-btn" id="exportBtn" type="button">导出备份</button>
+      <button class="mini-btn" id="importBtn" type="button">导入备份</button>
+      <span class="hint-btn" id="resetFooter">清空全部数据</span>
+    </span>
+  </footer>
+</div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<div id="tooltip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-mask" id="modalMask" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle"><i></i>行程与记账</h3>
+      <button class="modal-close" id="modalClose" aria-label="关闭" type="button">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec">
+        <div class="sec-title">行程设置</div>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="tripNameInput">行程名称</label>
+            <input type="text" id="tripNameInput" placeholder="如：彩云之滇">
+          </div>
+          <div class="field">
+            <label for="startDateInput">开始日期（可选）</label>
+            <input type="date" id="startDateInput">
+          </div>
+          <div class="field">
+            <label>旅行天数</label>
+            <div class="stepper">
+              <button type="button" id="daysMinus" aria-label="减少一天">−</button>
+              <span id="daysVal">7</span><span class="unit">天</span>
+              <button type="button" id="daysPlus" aria-label="增加一天">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="budgetInput">总预算（元）</label>
+            <input type="number" id="budgetInput" min="0" step="100">
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">城市库 <span class="hint">某天填了城市，当日花费自动归入该城市</span></div>
+        <div class="chips" id="cityChips"></div>
+        <div class="add-city">
+          <input type="text" id="newCityInput" placeholder="输入城市名，如：丽江" list="cityList">
+          <button class="btn" id="addCityBtn" type="button">添加城市</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">费用类别 <span class="hint">添加自定义分类（如：纪念品、伴手礼、保险）· 点击 × 可删除</span></div>
+        <div class="chips" id="catChips"></div>
+        <div class="add-city">
+          <input type="text" id="newCatInput" placeholder="输入类别名，如：纪念品" maxlength="10">
+          <button class="btn" id="addCatBtn" type="button">添加类别</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">逐日记账 <span class="hint">金额支持算式：+35 在原值累加 · -20 扣减 · 60+35 直接算</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr id="tableHead"></tr></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <button class="btn ghost add-day" id="addDayBtn" type="button">＋ 添加一天</button>
+      </div>
+
+      <datalist id="cityList"></datalist>
+    </div>
+    <div class="modal-foot">
+      <span class="note">修改即时生效 · 点击「保存」后写入本地存储</span>
+      <div class="btns">
+        <button class="btn" id="modalCancel" type="button">取消</button>
+        <button class="btn primary" id="modalSave" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="imgMask" aria-hidden="true">
+  <div class="modal img-modal" role="dialog" aria-modal="true" aria-labelledby="imgModalTitle">
+    <div class="modal-head">
+      <h3 id="imgModalTitle"><i></i>图片预览</h3>
+      <button class="modal-close" id="imgClose" aria-label="关闭" type="button">×</button>
+    </div>
+    <div class="modal-body img-preview-body">
+      <img id="imgPreview" alt="旅行记账报告图片">
+    </div>
+    <div class="modal-foot">
+      <span class="note" id="imgMeta"></span>
+      <div class="btns">
+        <button class="btn" id="imgCancel" type="button">关闭</button>
+        <button class="btn primary" id="imgDownload" type="button">下载 PNG</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="save-hint" id="saveHint">已保存 ✓</div>
+
+<script>
+(function(){
+"use strict";
+
+/* PWA：https / localhost 下注册离线缓存（本地双击打开的 file:// 不注册） */
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+  navigator.serviceWorker.register("./sw.js").catch(function(){});
+}
+
+/* ================= 配置 ================= */
+var DEFAULT_CATS = [
+  {key:"transport", label:"交通",       color:"#e8a14c"},
+  {key:"lodging",   label:"住宿",       color:"#5bb8a6"},
+  {key:"food",      label:"餐饮",       color:"#e0705f"},
+  {key:"tickets",   label:"门票活动",   color:"#d4b95c"},
+  {key:"shopping",  label:"购物",       color:"#c98aa0"}
+];
+var CAT_PALETTE = ["#7aa5e0","#9c8fe0","#6fc3c9","#b58fd4","#e0a06f","#8fbf7a","#d98ab0","#7e9ed0","#c4a85e","#5fa8a0","#d48b6f","#a88fc9"];
+var CITY_PALETTE = ["#e8a14c","#5bb8a6","#7aa5e0","#c98aa0","#9c8fe0","#d4b95c","#e0705f","#6fc3c9","#b58fd4","#e0a06f","#8fbf7a","#d98ab0"];
+var STORE_KEY = "solotrip-custom-cost-v3";
+var MAX_DAYS = 60;
+var DEFAULT_DAYS = 7;
+
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= 数据模型（完全自主定义） ================= */
+function emptyDay(){ return {city:"", note:""}; }
+function emptyRowFor(cats){
+  var r = {};
+  cats.forEach(function(c){ r[c.key] = 0; });
+  return r;
+}
+function emptyRow(){ return emptyRowFor(state.trip.cats); }
+function freshTrip(){
+  return { name:"我的旅行", startDate:"", budget:4000, cities:[], cats: clone(DEFAULT_CATS), days:[], data:[] };
+}
+function seedTrip(){   // 空白行程：N 天空白天、零花销、无预设城市
+  var t = freshTrip();
+  for(var i = 0; i < DEFAULT_DAYS; i++){ t.days.push(emptyDay()); t.data.push(emptyRowFor(t.cats)); }
+  return t;
+}
+
+var state = { trip: seedTrip() };
+var savedSnapshot = null;   // modal 取消时回滚用
+var editingDay = -1;        // 当前 tooltip/hover 的天
+var donutMode = "cat";      // cat | city
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function normalizeRow(d, cats){
+  var out = {};
+  cats.forEach(function(c){
+    var v = Number(d && d[c.key]);
+    out[c.key] = isFinite(v) && v > 0 ? Math.round(v) : 0;
+  });
+  return out;
+}
+function normalizeDay(d){
+  return { city: String((d && d.city) || "").trim(), note: String((d && d.note) || "") };
+}
+function normalizeCats(arr){
+  if(!Array.isArray(arr) || !arr.length) return clone(DEFAULT_CATS);
+  var seen = {};
+  var out = arr.filter(function(c){
+    if(!c || typeof c.key !== "string" || !c.key || typeof c.label !== "string" || !c.label.trim()) return false;
+    if(seen[c.key]) return false;
+    seen[c.key] = true;
+    return true;
+  }).map(function(c){
+    return { key: c.key, label: c.label.trim(), color: typeof c.color === "string" && c.color ? c.color : "#888" };
+  });
+  return out.length ? out : clone(DEFAULT_CATS);
+}
+function normalizeTrip(obj){
+  if(!obj || !Array.isArray(obj.days) || !Array.isArray(obj.data)) return seedTrip();
+  var t = freshTrip();
+  var n = Math.min(MAX_DAYS, Math.max(1, obj.days.length));
+  t.name = (typeof obj.name === "string" && obj.name.trim()) ? obj.name : "我的旅行";
+  t.startDate = typeof obj.startDate === "string" ? obj.startDate : "";
+  t.budget = typeof obj.budget === "number" && obj.budget >= 0 ? obj.budget : 4000;
+  t.cities = Array.isArray(obj.cities)
+    ? obj.cities.map(function(s){ return String(s).trim(); }).filter(Boolean)
+        .filter(function(s, i, a){ return a.indexOf(s) === i; })
+    : [];
+  t.cats = normalizeCats(obj.cats);
+  for(var i = 0; i < n; i++){
+    t.days.push(normalizeDay(obj.days[i]));
+    t.data.push(normalizeRow(obj.data[i], t.cats));
+  }
+  return t;
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    state.trip = normalizeTrip(JSON.parse(raw));
+  }catch(e){
+    console.warn("本地数据损坏，已重建空白行程：", e);
+    state.trip = seedTrip();
+  }
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state.trip)); }
+  catch(e){ console.warn("保存失败", e); }
+}
+function resetAll(){
+  state.trip = seedTrip();
+  localStorage.removeItem(STORE_KEY);
+  renderAll(true);
+}
+
+/* ================= 品牌理念轮播 ================= */
+var MANIFESTO = [
+  {zh:"先出发，答案在路上", en:"Go first, answers follow"},
+  {zh:"勇敢的人，先看世界", en:"Be bold, see the world"},
+  {zh:"穷的是预算，富的是阅历", en:"Small budget, big story"},
+  {zh:"能限制你的，只有你自己", en:"The only limit is you"}
+];
+var mIdx = 0, mTimer = null;
+var mReduced = false;
+try{ mReduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+function renderManifesto(){
+  var i = mIdx % MANIFESTO.length;
+  document.getElementById("mQuoteZh").textContent = MANIFESTO[i].zh;
+  document.getElementById("mQuoteEn").textContent = MANIFESTO[i].en;
+  var dots = document.getElementById("mDots").children;
+  [].forEach.call(dots, function(d, k){ d.classList.toggle("active", k === i); });
+}
+function restartManifesto(){
+  if(mTimer) clearInterval(mTimer);
+  mTimer = setInterval(switchManifesto, 4200);
+}
+function switchManifesto(){
+  var box = document.getElementById("mQuote");
+  box.classList.add("fade");
+  setTimeout(function(){
+    mIdx++;
+    renderManifesto();
+    box.classList.remove("fade");
+  }, mReduced ? 0 : 380);
+}
+function initManifesto(){
+  var dots = document.getElementById("mDots");
+  MANIFESTO.forEach(function(q, i){
+    var d = document.createElement("button");
+    d.type = "button"; d.className = "m-dot";
+    d.setAttribute("aria-label", "第 " + (i+1) + " 条理念：" + q.zh);
+    d.addEventListener("click", function(){
+      document.getElementById("mQuote").classList.remove("fade");
+      mIdx = i;
+      renderManifesto();
+      restartManifesto();
+    });
+    dots.appendChild(d);
+  });
+  renderManifesto();
+  if(!mReduced){
+    restartManifesto();
+    var box = document.getElementById("mQuote");
+    box.addEventListener("mouseenter", function(){ if(mTimer) clearInterval(mTimer); });
+    box.addEventListener("mouseleave", restartManifesto);
+  }
+}
+initManifesto();
+
+/* ================= 导出 / 导入备份 ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById("toast");
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+}
+function pad2(x){ return (x < 10 ? "0" : "") + x; }
+function exportData(){
+  var payload = {
+    app: "solotrip-cost-tracker",
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    trip: state.trip
+  };
+  var json = JSON.stringify(payload, null, 2);
+  var d = new Date();
+  var name = "solotrip-backup-" + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + ".json";
+  try{
+    var blob = new Blob([json], {type: "application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  }catch(e){
+    console.warn("下载导出失败，改用文本复制", e);
+  }
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(json).then(
+        function(){ toast("备份已导出，同时复制到剪贴板 ✓"); },
+        function(){ toast("备份文件已下载 ✓"); }
+      );
+    } else {
+      toast("备份文件已下载 ✓");
+    }
+  }catch(e){
+    toast("备份文件已下载 ✓");
+  }
+}
+function importData(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var obj = JSON.parse(reader.result);
+      var trip = obj && obj.trip && typeof obj.trip === "object" ? obj.trip : obj;
+      state.trip = normalizeTrip(trip);
+      save();
+      renderAll(true);
+      closeModal(false);
+      toast("备份导入成功 ✓");
+    }catch(e){
+      alert("导入失败：所选文件不是有效的备份 JSON");
+    }
+  };
+  reader.onerror = function(){ alert("读取文件失败，请重试"); };
+  reader.readAsText(file);
+}
+
+/* ================= 导出 Excel / 图片 ================= */
+function downloadBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+function safeFileBase(){
+  var n = (state.trip.name || "我的旅行").replace(/[\\\/:*?"<>|\r\n]+/g, "").trim() || "我的旅行";
+  var d = new Date();
+  return "voyago-" + n + "-" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+
+/* ---------- Excel：纯前端生成 .xlsx（store-only ZIP + Sheet XML，无外部依赖） ---------- */
+var CRC_TABLE = (function(){
+  var t = new Uint32Array(256);
+  for(var n = 0; n < 256; n++){
+    var c = n;
+    for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8){
+  var c = 0xFFFFFFFF;
+  for(var i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){   // files: [{name, data:Uint8Array}]，仅存储不压缩
+  var enc = new TextEncoder();
+  var now = new Date();
+  var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >>> 1);
+  var dosDate = ((Math.max(0, now.getFullYear() - 1980) & 0x7F) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  var local = [], central = [], offset = 0;
+  files.forEach(function(f){
+    var nameB = enc.encode(f.name);
+    var crc = crc32(f.data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034B50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(6, 0x0800, true);      // UTF-8 文件名
+    lh.setUint16(8, 0, true);           // method: store
+    lh.setUint16(10, dosTime, true);
+    lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, f.data.length, true);
+    lh.setUint32(22, f.data.length, true);
+    lh.setUint16(26, nameB.length, true);
+    local.push(new Uint8Array(lh.buffer), nameB, f.data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014B50, true);
+    ch.setUint16(4, 20, true);
+    ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true);
+    ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, f.data.length, true);
+    ch.setUint32(24, f.data.length, true);
+    ch.setUint16(28, nameB.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + f.data.length;
+  });
+  var centralSize = 0;
+  central.forEach(function(p){ centralSize += p.length; });
+  var end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054B50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  var out = new Uint8Array(offset + centralSize + 22), pos = 0;
+  local.concat(central, [new Uint8Array(end.buffer)]).forEach(function(p){
+    out.set(p, pos); pos += p.length;
+  });
+  return out;
+}
+function xmlEsc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function colName(i){
+  var s = "";
+  i++;
+  while(i > 0){
+    var m = (i - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    i = (i - m - 1) / 26;
+  }
+  return s;
+}
+/* 行单元格：字符串 / 数字 / {v, bold, pct}；空串与 null 跳过 */
+function sheetXml(rows, colWidths){
+  var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  xml += '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  if(colWidths && colWidths.length){
+    xml += '<cols>' + colWidths.map(function(w, i){
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join('') + '</cols>';
+  }
+  xml += '<sheetData>';
+  rows.forEach(function(r, ri){
+    xml += '<row r="' + (ri + 1) + '">';
+    r.forEach(function(item, ci){
+      var o = (item && typeof item === "object") ? item : { v: item };
+      if(o.v === undefined || o.v === null || o.v === "") return;
+      var ref = colName(ci) + (ri + 1);
+      var s = (o.bold && o.pct) ? 3 : o.bold ? 1 : o.pct ? 2 : 0;
+      var sAttr = s ? ' s="' + s + '"' : '';
+      if(typeof o.v === "number"){
+        xml += '<c r="' + ref + '"' + sAttr + '><v>' + (Math.round(o.v * 1000) / 1000) + '</v></c>';
+      }else{
+        xml += '<c r="' + ref + '" t="inlineStr"' + sAttr + '><is><t xml:space="preserve">' + xmlEsc(o.v) + '</t></is></c>';
+      }
+    });
+    xml += '</row>';
+  });
+  xml += '</sheetData></worksheet>';
+  return xml;
+}
+function fullRangeStr(){
+  if(!state.trip.startDate) return "";
+  return new Date(state.trip.startDate + "T00:00:00").getFullYear() + "." + rangeStr();
+}
+function overviewRows(t){
+  var pct = state.trip.budget > 0 ? t.total / state.trip.budget : 0;
+  var B = { bold: true };
+  var rows = [
+    [B, "行程名称", state.trip.name || "我的旅行"],
+    [B, "日期范围", fullRangeStr() || "未设置"],
+    [B, "旅行天数（天）", state.trip.days.length],
+    [B, "总预算（元）", state.trip.budget],
+    [B, "总花费（元）", t.total],
+    [B, "日均花费（元）", Math.round(t.avg * 10) / 10],
+    [B, "剩余预算（元）", state.trip.budget - t.total],
+    [B, "预算使用率", { v: pct, pct: true }],
+    [B, "最高单日", t.total > 0 ? dayLabel(t.max.idx) + " · " + (state.trip.days[t.max.idx].city || "未填城市") + " · ¥" + fmtInt(t.max.v) : "—"]
+  ];
+  rows.push([]);
+  rows.push([B, "分类汇总", "金额（元）", "占比"]);
+  state.trip.cats.forEach(function(c){
+    var v = t.perCat[c.key] || 0;
+    rows.push(["", c.label, v, { v: t.total > 0 ? v / t.total : 0, pct: true }]);
+  });
+  var cityKeys = Object.keys(t.perCity).sort(function(a, b){ return t.perCity[b] - t.perCity[a]; });
+  rows.push([]);
+  rows.push([B, "城市汇总", "金额（元）", "占比"]);
+  if(cityKeys.length){
+    cityKeys.forEach(function(k){
+      rows.push(["", k, t.perCity[k], { v: t.total > 0 ? t.perCity[k] / t.total : 0, pct: true }]);
+    });
+  }else{
+    rows.push(["", "—", 0, { v: 0, pct: true }]);
+  }
+  return rows;
+}
+function detailRows(t){
+  var head = [{ v: "天", bold: true }, { v: "日期", bold: true }, { v: "城市", bold: true }, { v: "备注", bold: true }];
+  state.trip.cats.forEach(function(c){ head.push({ v: c.label, bold: true }); });
+  head.push({ v: "当日合计（元）", bold: true });
+  var rows = [head];
+  state.trip.days.forEach(function(d, i){
+    var r = ["D" + (i + 1), dayDate(i) || "", d.city || "", d.note || ""];
+    state.trip.cats.forEach(function(c){ r.push(state.trip.data[i][c.key] || 0); });
+    r.push(dayTotal(state.trip.data[i]));
+    rows.push(r);
+  });
+  var sum = [{ v: "合计", bold: true }, "", "", ""];
+  state.trip.cats.forEach(function(c){ sum.push(t.perCat[c.key] || 0); });
+  sum.push({ v: t.total, bold: true });
+  rows.push(sum);
+  return rows;
+}
+var XLSX_CONTENT_TYPES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+  '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+  '<Default Extension="xml" ContentType="application/xml"/>' +
+  '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+  '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+  '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+  '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+  '</Types>';
+var XLSX_ROOT_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+  '</Relationships>';
+var XLSX_WORKBOOK = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+  '<sheets><sheet name="行程总览" sheetId="1" r:id="rId1"/><sheet name="逐日明细" sheetId="2" r:id="rId2"/></sheets>' +
+  '</workbook>';
+var XLSX_WB_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+  '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+  '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+  '</Relationships>';
+var XLSX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="4">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="9" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>' +
+  '</cellXfs>' +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>';
+function exportExcel(){
+  try{
+    var enc = new TextEncoder();
+    var t = totals();
+    var files = [
+      { name: "[Content_Types].xml", data: enc.encode(XLSX_CONTENT_TYPES) },
+      { name: "_rels/.rels", data: enc.encode(XLSX_ROOT_RELS) },
+      { name: "xl/workbook.xml", data: enc.encode(XLSX_WORKBOOK) },
+      { name: "xl/_rels/workbook.xml.rels", data: enc.encode(XLSX_WB_RELS) },
+      { name: "xl/styles.xml", data: enc.encode(XLSX_STYLES) },
+      { name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml(overviewRows(t), [18, 36, 14])) },
+      { name: "xl/worksheets/sheet2.xml", data: enc.encode(sheetXml(detailRows(t), [7, 11, 12, 26].concat(state.trip.cats.map(function(){ return 11; }), [15]))) }
+    ];
+    var bytes = zipStore(files);
+    downloadBlob(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), safeFileBase() + ".xlsx");
+    toast("Excel 已导出 ✓（行程总览 + 逐日明细）");
+  }catch(e){
+    console.warn("Excel 导出失败", e);
+    toast("Excel 导出失败：" + (e && e.message ? e.message : e));
+  }
+}
+
+/* ---------- 图片：Canvas 绘制品牌风格记账报告卡 ---------- */
+var IMG_COLORS = {
+  bg: "#0b0e13", panel: "#12161f", line: "rgba(255,255,255,.07)",
+  text: "#e8e6dc", muted: "#8b909b", accent: "#e8a14c",
+  ok: "#5bb8a6", danger: "#e0705f"
+};
+function renderReportImage(cb){
+  var t = totals();
+  var n = state.trip.days.length;
+  var F = '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  var W = 1200, pad = 56, SCALE = 2;
+  var headerH = 118, cardH = 132, chartsH = 392, footH = 78;
+  var cardsY = pad + headerH + 16;
+  var chartsY = cardsY + cardH + 26;
+  var footY = chartsY + chartsH + 24;
+  var H = footY + footH;
+  var canvas = document.createElement("canvas");
+  canvas.width = W * SCALE; canvas.height = Math.round(H * SCALE);
+  var ctx = canvas.getContext("2d");
+  ctx.scale(SCALE, SCALE);
+  function font(size, weight){ ctx.font = (weight || "400") + " " + size + "px " + F; }
+  function rr(x, y, w, h, r){
+    ctx.beginPath();
+    if(ctx.roundRect){ ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function fit(text, maxW){
+    if(ctx.measureText(text).width <= maxW) return text;
+    while(text.length > 1 && ctx.measureText(text + "…").width > maxW) text = text.slice(0, -1);
+    return text + "…";
+  }
+  function glow(x, y, r, color){
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 背景 + 光晕
+  ctx.fillStyle = IMG_COLORS.bg; ctx.fillRect(0, 0, W, H);
+  glow(180, -40, 520, "rgba(232,161,76,.10)");
+  glow(1080, -60, 560, "rgba(91,184,166,.07)");
+  glow(600, H + 80, 700, "rgba(232,161,76,.05)");
+
+  // 头部
+  var pct = state.trip.budget > 0 ? t.total / state.trip.budget : 0;
+  ctx.fillStyle = IMG_COLORS.accent;
+  ctx.beginPath(); ctx.arc(pad + 3.5, pad + 6, 3.5, 0, Math.PI * 2); ctx.fill();
+  font(12, "600"); ctx.fillStyle = IMG_COLORS.muted;
+  try{ ctx.letterSpacing = "3px"; }catch(e2){}
+  ctx.fillText("VOYAGO · 勇敢看世界", pad + 16, pad + 10);
+  try{ ctx.letterSpacing = "0px"; }catch(e2){}
+  font(34, "700"); ctx.fillStyle = IMG_COLORS.text;
+  ctx.fillText(fit((state.trip.name || "我的旅行") + " · 旅行记账报告", W - 2 * pad - 280), pad, pad + 54);
+  ctx.textAlign = "right";
+  font(13, "400"); ctx.fillStyle = IMG_COLORS.muted;
+  ctx.fillText(n + " 天行程" + (rangeStr() ? " · " + rangeStr() : ""), W - pad, pad);
+  font(13, "600"); ctx.fillStyle = IMG_COLORS.accent;
+  ctx.fillText("总预算 ¥" + fmtInt(state.trip.budget), W - pad, pad + 22);
+  ctx.textAlign = "left";
+  ctx.strokeStyle = IMG_COLORS.line;
+  ctx.beginPath(); ctx.moveTo(pad, pad + 86); ctx.lineTo(W - pad, pad + 86); ctx.stroke();
+  var lg = ctx.createLinearGradient(pad, 0, pad + 140, 0);
+  lg.addColorStop(0, IMG_COLORS.accent); lg.addColorStop(1, "rgba(232,161,76,0)");
+  ctx.strokeStyle = lg; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, pad + 86); ctx.lineTo(pad + 140, pad + 86); ctx.stroke();
+  ctx.lineWidth = 1;
+
+  // 数据卡片
+  var gap = 22, cw = (W - pad * 2 - gap * 3) / 4;
+  var left = state.trip.budget - t.total;
+  var cards = [
+    { label: "总花费", value: "¥" + fmtInt(t.total), foot: "预算使用 " + Math.round(pct * 100) + "%" },
+    { label: "日均花费", value: "¥" + fmtInt(Math.round(t.avg)), foot: n + " 天行程" },
+    { label: "最高单日", value: "¥" + fmtInt(t.max.v),
+      foot: t.total > 0 ? fit(dayLabel(t.max.idx) + " · " + (state.trip.days[t.max.idx].city || "未填城市"), cw - 32) : "暂无记录" },
+    { label: "剩余预算", value: "¥" + fmtInt(left), valueDanger: left < 0,
+      foot: pct >= 1 ? "已超支" : (pct >= .8 ? "接近预算" : "状态良好"),
+      prog: Math.min(1, pct), over: pct >= 1 }
+  ];
+  cards.forEach(function(c, i){
+    var x = pad + i * (cw + gap);
+    rr(x, cardsY, cw, cardH, 14);
+    ctx.fillStyle = IMG_COLORS.panel; ctx.fill();
+    ctx.strokeStyle = IMG_COLORS.line; ctx.stroke();
+    ctx.fillStyle = "rgba(232,161,76,.35)";
+    ctx.fillRect(x + 16, cardsY, 26, 2);
+    ctx.fillStyle = IMG_COLORS.muted; font(12, "600");
+    try{ ctx.letterSpacing = "2px"; }catch(e2){}
+    ctx.fillText(c.label, x + 16, cardsY + 36);
+    try{ ctx.letterSpacing = "0px"; }catch(e2){}
+    ctx.fillStyle = c.valueDanger ? IMG_COLORS.danger : IMG_COLORS.text;
+    font(29, "700");
+    ctx.fillText(fit(c.value, cw - 28), x + 16, cardsY + 74);
+    ctx.fillStyle = c.over ? IMG_COLORS.danger : IMG_COLORS.muted; font(12, "400");
+    ctx.fillText(c.foot, x + 16, cardsY + 102);
+    if(c.prog !== undefined){
+      var bx = x + 16, bw2 = cw - 32;
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      rr(bx, cardsY + 112, bw2, 5, 2.5); ctx.fill();
+      ctx.fillStyle = c.over ? IMG_COLORS.danger : (c.prog >= .8 ? IMG_COLORS.accent : IMG_COLORS.ok);
+      rr(bx, cardsY + 112, Math.max(4, bw2 * c.prog), 5, 2.5); ctx.fill();
+    }
+  });
+
+  // 左：费用占比环形图 + 图例
+  ctx.fillStyle = IMG_COLORS.text; font(15, "600");
+  ctx.fillText("费用占比", pad, chartsY + 6);
+  var donutCx = pad + 128, donutCy = chartsY + 226, R = 88, LW = 34;
+  ctx.beginPath(); ctx.arc(donutCx, donutCy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = LW; ctx.stroke();
+  var groups = donutGroups(t).filter(function(g){ return g.value > 0; });
+  var a0 = -Math.PI / 2;
+  groups.forEach(function(g){
+    var a1 = a0 + (t.total > 0 ? g.value / t.total : 0) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(donutCx, donutCy, R, a0, a1);
+    ctx.strokeStyle = g.color; ctx.stroke();
+    a0 = a1;
+  });
+  ctx.textAlign = "center";
+  ctx.fillStyle = IMG_COLORS.muted; font(10, "600");
+  try{ ctx.letterSpacing = "2px"; }catch(e2){}
+  ctx.fillText("TOTAL SPENT", donutCx, donutCy - 26);
+  try{ ctx.letterSpacing = "0px"; }catch(e2){}
+  ctx.fillStyle = IMG_COLORS.text; font(26, "700");
+  ctx.fillText("¥" + fmtInt(t.total), donutCx, donutCy + 6);
+  ctx.fillStyle = IMG_COLORS.muted; font(11, "400");
+  ctx.fillText("预算 ¥" + fmtInt(state.trip.budget), donutCx, donutCy + 26);
+  ctx.fillStyle = pct >= 1 ? IMG_COLORS.danger : IMG_COLORS.ok; font(12, "600");
+  ctx.fillText("已用 " + Math.round(pct * 100) + "%" + (pct >= 1 ? " · 超支" : ""), donutCx, donutCy + 46);
+  ctx.textAlign = "left";
+  var lx = pad + 276, lw2 = 244;
+  var list = groups.slice();
+  if(list.length > 8){
+    var rest = list.slice(8).reduce(function(s, g){ return s + g.value; }, 0);
+    list = list.slice(0, 8).concat([{ label: "其他 " + (groups.length - 8) + " 项", color: "#8b909b", value: rest }]);
+  }
+  if(!list.length){
+    list = state.trip.cats.map(function(c){ return { label: c.label, color: c.color, value: 0 }; });
+  }
+  var lh = 42, ly = donutCy - (list.length * lh) / 2 + 10;
+  list.forEach(function(g){
+    rr(lx, ly - 8, 10, 10, 3); ctx.fillStyle = g.color; ctx.fill();
+    ctx.fillStyle = IMG_COLORS.text; font(13, "400");
+    ctx.fillText(fit(g.label, 100), lx + 20, ly + 1);
+    ctx.textAlign = "right";
+    ctx.fillStyle = IMG_COLORS.muted; font(11, "400");
+    ctx.fillText(Math.round(t.total > 0 ? g.value / t.total * 100 : 0) + "%", lx + lw2, ly + 1);
+    ctx.fillStyle = IMG_COLORS.text; font(13, "600");
+    ctx.fillText("¥" + fmtInt(g.value), lx + lw2 - 48, ly + 1);
+    ctx.textAlign = "left";
+    ly += lh;
+  });
+
+  // 右：逐日堆叠柱状图
+  var bx0 = pad + 548, bwAll = W - pad - bx0;
+  ctx.fillStyle = IMG_COLORS.text; font(15, "600");
+  ctx.fillText(n + " 天逐日花费", bx0, chartsY + 6);
+  var plotL = bx0 + 40, plotR = W - pad - 4, plotT = chartsY + 34, plotB = chartsY + chartsH - 48;
+  var plotW = plotR - plotL, plotH = plotB - plotT;
+  var maxV = Math.max.apply(null, t.perDay);
+  var niceMax = Math.max(100, Math.ceil(maxV / 100) * 100);
+  for(var gi = 0; gi <= 4; gi++){
+    var gv = niceMax * gi / 4, gy = plotB - (gv / niceMax) * plotH;
+    ctx.strokeStyle = "rgba(255,255,255,.06)";
+    ctx.beginPath(); ctx.moveTo(plotL, gy); ctx.lineTo(plotR, gy); ctx.stroke();
+    ctx.fillStyle = IMG_COLORS.muted; font(10, "400");
+    ctx.textAlign = "right";
+    ctx.fillText("¥" + (gv >= 1000 ? Math.round(gv / 10) / 100 + "k" : Math.round(gv)), plotL - 6, gy + 3);
+    ctx.textAlign = "left";
+  }
+  var slot = plotW / n, barW = Math.min(22, slot * .5);
+  var labelEvery = slot >= 36 ? 1 : Math.max(1, Math.ceil(36 / slot));
+  t.perDay.forEach(function(dayV, di){
+    var cx = plotL + slot * di + slot / 2, cum = 0;
+    state.trip.cats.forEach(function(c){
+      var v = state.trip.data[di][c.key] || 0;
+      if(v <= 0) return;
+      var h = (v / niceMax) * plotH;
+      ctx.fillStyle = c.color;
+      ctx.fillRect(cx - barW / 2, plotB - cum - h, barW, h);
+      cum += h;
+    });
+    if(dayV > 0 && di === t.max.idx){
+      ctx.fillStyle = IMG_COLORS.accent; font(11, "600"); ctx.textAlign = "center";
+      ctx.fillText("¥" + fmtInt(dayV), cx, plotB - cum - 8);
+      ctx.textAlign = "left";
+    }
+    if(di % labelEvery === 0){
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(139,144,155,.8)"; font(11, "400");
+      ctx.fillText(dayDate(di) || "D" + (di + 1), cx, plotB + 18);
+      var city = state.trip.days[di].city;
+      if(city){
+        ctx.fillStyle = "rgba(232,161,76,.85)"; font(10, "400");
+        ctx.fillText(fit(city, slot + 10), cx, plotB + 33);
+      }
+      ctx.textAlign = "left";
+    }
+  });
+
+  // 底部
+  ctx.strokeStyle = IMG_COLORS.line;
+  ctx.beginPath(); ctx.moveTo(pad, footY); ctx.lineTo(W - pad, footY); ctx.stroke();
+  ctx.fillStyle = IMG_COLORS.muted; font(12, "400");
+  ctx.fillText("「勇敢的人，先看世界」— Voyago 旅行记账", pad, footY + 42);
+  ctx.textAlign = "right";
+  var dd = new Date();
+  ctx.fillText("生成于 " + dd.getFullYear() + "." + pad2(dd.getMonth() + 1) + "." + pad2(dd.getDate()), W - pad, footY + 42);
+  ctx.textAlign = "left";
+
+  canvas.toBlob(function(blob){
+    if(!blob){ toast("图片生成失败，请重试"); return; }
+    cb(blob, safeFileBase() + ".png");
+  }, "image/png");
+}
+
+/* ---------- 图片预览弹窗 ---------- */
+var imgMask = document.getElementById("imgMask");
+var imgPreviewEl = document.getElementById("imgPreview");
+var imgMetaEl = document.getElementById("imgMeta");
+var currentImg = null;
+function openImgPreview(blob, name){
+  if(currentImg) URL.revokeObjectURL(currentImg.url);
+  currentImg = { blob: blob, url: URL.createObjectURL(blob), name: name };
+  imgPreviewEl.src = currentImg.url;
+  imgMetaEl.textContent = name + " · " + Math.round(blob.size / 1024) + " KB";
+  imgMask.classList.add("open");
+  imgMask.setAttribute("aria-hidden", "false");
+}
+function closeImgPreview(){
+  if(currentImg){ URL.revokeObjectURL(currentImg.url); currentImg = null; }
+  imgPreviewEl.src = "";
+  imgMask.classList.remove("open");
+  imgMask.setAttribute("aria-hidden", "true");
+}
+document.getElementById("imgClose").addEventListener("click", closeImgPreview);
+document.getElementById("imgCancel").addEventListener("click", closeImgPreview);
+document.getElementById("imgDownload").addEventListener("click", function(){
+  if(!currentImg) return;
+  downloadBlob(currentImg.blob, currentImg.name);
+  toast("图片已下载 ✓");
+});
+imgMask.addEventListener("click", function(e){ if(e.target === imgMask) closeImgPreview(); });
+document.getElementById("imgBtn").addEventListener("click", function(){ renderReportImage(openImgPreview); });
+document.getElementById("excelBtn").addEventListener("click", exportExcel);
+
+/* ================= 计算 ================= */
+function dayTotal(d){ return state.trip.cats.reduce(function(s, c){ return s + (d[c.key] || 0); }, 0); }
+
+/* ---- 金额表达式解析：+35 在原值累加 / -20 减 / 60+35*2 整式计算 ---- */
+function calcMoneyExpr(expr){
+  // 白名单：仅允许数字与四则运算符、括号、空白，防注入
+  if(!/^[\d+\-*/().\s]+$/.test(expr) || !/\d/.test(expr)) return null;
+  try{
+    var v = Function('"use strict";return(' + expr.replace(/\s+/g, "") + ")")();
+    return (typeof v === "number" && isFinite(v)) ? v : null;
+  }catch(e){ return null; }
+}
+function parseMoneyInput(raw, current){
+  var s = String(raw == null ? "" : raw).trim();
+  if(s === "") return 0;                                   // 清空 = 归零
+  if(/^\d+(\.\d+)?$/.test(s)) return Math.max(0, Math.round(parseFloat(s)));  // 纯数字直接取值
+  var base = (typeof current === "number" && isFinite(current)) ? current : 0;
+  var m = s.match(/^([+\-])\s*([\d+.][\d+\-*/().\s]*)$/);  // 以 +/- 开头：相对当前值加减
+  if(m){
+    var rhs = calcMoneyExpr(m[2]);
+    if(rhs == null) return null;
+    return Math.max(0, Math.round(m[1] === "+" ? base + rhs : base - rhs));
+  }
+  var v = calcMoneyExpr(s);                                 // 整式：如 60+35+12
+  return v == null ? null : Math.max(0, Math.round(v));
+}
+function totals(){
+  var perCat = {}, perCity = {}, perDay = [], total = 0, max = {v:0, idx:0};
+  state.trip.cats.forEach(function(c){ perCat[c.key] = 0; });
+  state.trip.data.forEach(function(d, i){
+    var t = dayTotal(d);
+    perDay.push(t); total += t;
+    if(t > max.v){ max.v = t; max.idx = i; }
+    state.trip.cats.forEach(function(c){ perCat[c.key] += d[c.key] || 0; });
+    var cn = state.trip.days[i].city;
+    if(cn){ perCity[cn] = (perCity[cn] || 0) + t; }
+    else if(t > 0){ perCity["未填写城市"] = (perCity["未填写城市"] || 0) + t; }
+  });
+  return {
+    perCat: perCat, perCity: perCity, perDay: perDay, total: total, max: max,
+    avg: state.trip.days.length ? total / state.trip.days.length : 0
+  };
+}
+function dayDate(i){
+  if(!state.trip.startDate) return "";
+  var d = new Date(state.trip.startDate + "T00:00:00");
+  d.setDate(d.getDate() + i);
+  return (d.getMonth() + 1) + "." + d.getDate();
+}
+function dayLabel(i){
+  var dd = dayDate(i);
+  return dd ? "D" + (i + 1) + " · " + dd : "D" + (i + 1);
+}
+function rangeStr(){
+  if(!state.trip.startDate) return "";
+  return dayDate(0) + " — " + dayDate(state.trip.days.length - 1);
+}
+function pickCityColor(name){
+  var h = 0;
+  for(var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return CITY_PALETTE[h % CITY_PALETTE.length];
+}
+
+/* ================= 工具 ================= */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function escAttr(s){ return esc(s).replace(/"/g,"&quot;"); }
+function animateNumber(el, to, format, dur){
+  var from = 0;
+  var t0 = performance.now();
+  var fmt = format || function(n){ return Math.round(n).toLocaleString("zh-CN"); };
+  if(reduceMotion){ el.textContent = fmt(to); return; }
+  function frame(now){
+    var p = Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if(p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+var fmtInt = function(n){ return Math.round(n).toLocaleString("zh-CN"); };
+
+/* ================= 渲染 ================= */
+function renderAll(animate){
+  var t = totals();
+  var n = state.trip.days.length;
+  renderCards(t, animate);
+  renderDonut(t, animate);
+  renderBars(t, animate);
+  document.getElementById("emptyState").style.display = t.total > 0 ? "none" : "flex";
+  document.getElementById("tripNameTag").textContent = state.trip.name || "我的旅行";
+  document.getElementById("headerSub").innerHTML =
+    n + " 天行程" + (rangeStr() ? " · " + rangeStr() : "") +
+    ' · 总预算 <b>¥' + fmtInt(state.trip.budget) + '</b> · ' + state.trip.cats.map(function(c){ return c.label; }).join(' / ');
+  document.getElementById("barTitle").textContent = n + " 天逐日花费";
+  document.getElementById("barHint").textContent = n + " 天合计 ¥" + fmtInt(t.total) + " · 点击柱子记账";
+}
+
+function renderCards(t, animate){
+  var dur = animate === false ? 300 : 900;
+  animateNumber(document.getElementById("vTotal"), t.total, fmtInt, dur);
+  animateNumber(document.getElementById("vAvg"), t.avg, function(n){
+    return n.toFixed(1).replace(/\.0$/, "").toLocaleString("zh-CN");
+  }, dur);
+  animateNumber(document.getElementById("vMax"), t.max.v, fmtInt, dur);
+  var left = state.trip.budget - t.total;
+  animateNumber(document.getElementById("vLeft"), left, fmtInt, dur);
+
+  var pct = state.trip.budget > 0 ? t.total / state.trip.budget : 0;
+  document.getElementById("chipUsed").textContent = "预算使用 " + Math.round(pct * 100) + "%";
+  document.getElementById("avgNote").textContent = state.trip.days.length + " 天行程";
+
+  var bar = document.getElementById("progressBar");
+  bar.style.width = Math.min(100, pct * 100) + "%";
+  bar.classList.toggle("over", pct >= 1);
+  bar.classList.toggle("hot", pct >= .8 && pct < 1);
+
+  var note = document.getElementById("maxNote");
+  if(t.total <= 0){
+    note.innerHTML = '<span class="chip">—</span> 暂无记录';
+  } else {
+    var d = state.trip.days[t.max.idx];
+    var chipTxt = d.city || "未填城市";
+    var dateTxt = dayDate(t.max.idx) || "D" + (t.max.idx + 1);
+    var noteTxt = d.note ? " · " + esc(d.note) : "";
+    note.innerHTML = '<span class="chip">' + esc(chipTxt) + "</span> " + dateTxt + noteTxt;
+  }
+
+  document.getElementById("donutTotal").textContent = "¥" + fmtInt(t.total);
+  var st = document.getElementById("donutStatus");
+  st.textContent = "已用 " + Math.round(pct * 100) + "%" + (pct >= 1 ? " · 已超支" : "");
+  st.classList.toggle("over", pct >= 1);
+  document.getElementById("donutBudget").textContent = "¥" + fmtInt(state.trip.budget);
+}
+
+/* -------- 环形图（类别 / 城市双模式） -------- */
+function donutGroups(t){
+  if(donutMode === "city"){
+    var arr = Object.keys(t.perCity).map(function(k){
+      return { label: k, color: pickCityColor(k), value: t.perCity[k] };
+    });
+    arr.sort(function(a, b){ return b.value - a.value; });
+    return arr;
+  }
+  return state.trip.cats.map(function(c){
+    return { label: c.label, color: c.color, value: t.perCat[c.key] };
+  });
+}
+
+function renderDonut(t, animate){
+  var group = document.getElementById("segGroup");
+  group.innerHTML = "";
+  var R = 78, C = 2 * Math.PI * R, total = t.total;
+  var segs = [], acc = 0;
+  donutGroups(t).forEach(function(g){
+    var len = total > 0 ? (g.value / total) * C : 0;
+    segs.push({g:g, len:len, offset:acc});
+    acc += len;
+  });
+  segs.forEach(function(s, i){
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", 120); c.setAttribute("cy", 120); c.setAttribute("r", R);
+    c.setAttribute("class", "seg");
+    c.setAttribute("stroke", s.g.color);
+    c.setAttribute("stroke-dasharray", "0 " + C);
+    c.setAttribute("stroke-dashoffset", -s.offset);
+    c.setAttribute("data-i", i);
+    c.addEventListener("mouseenter", function(ev){ donutHover(i, true, ev); });
+    c.addEventListener("mouseleave", function(ev){ donutHover(i, false, ev); });
+    group.appendChild(c);
+  });
+  renderLegend(t);
+
+  if(reduceMotion || animate === false){
+    segs.forEach(function(s, i){
+      var el = group.children[i];
+      el.setAttribute("stroke-dasharray", (s.len > 0 ? Math.max(s.len, .001) : 0) + " " + C);
+    });
+    return;
+  }
+  var t0 = performance.now(), dur = 1100;
+  function frame(now){
+    var p = Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 3);
+    segs.forEach(function(s, i){
+      var el = group.children[i];
+      var v = s.len * e;
+      el.setAttribute("stroke-dasharray", (v > 0 ? Math.max(v, .001) : 0) + " " + C);
+    });
+    if(p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderLegend(t){
+  var el = document.getElementById("legend");
+  el.innerHTML = "";
+  donutGroups(t).forEach(function(g, i){
+    var pct = t.total > 0 ? (g.value / t.total * 100) : 0;
+    var row = document.createElement("div");
+    row.className = "legend-item";
+    row.setAttribute("data-i", i);
+    row.innerHTML =
+      '<span class="sw" style="background:' + g.color + '"></span>' +
+      '<span class="name">' + esc(g.label) + "</span>" +
+      '<span class="amt">¥' + fmtInt(g.value) + '</span>' +
+      '<span class="pct">' + (pct > 0 && pct < .1 ? "<0.1" : Math.round(pct)) + "%</span>";
+    row.addEventListener("mouseenter", function(ev){ donutHover(i, true, ev); });
+    row.addEventListener("mouseleave", function(ev){ donutHover(i, false, ev); });
+    el.appendChild(row);
+  });
+}
+
+function donutHover(i, on, ev){
+  var group = document.getElementById("segGroup");
+  var legend = document.getElementById("legend");
+  [].forEach.call(group.children, function(seg, k){ seg.classList.toggle("dim", on && k !== i); });
+  [].forEach.call(legend.children, function(li, k){ li.classList.toggle("dim", on && k !== i); });
+  if(on){
+    var t = totals();
+    var g = donutGroups(t)[i];
+    var pct = t.total > 0 ? (g.value / t.total * 100) : 0;
+    showTooltip(
+      '<span class="tt-title"><i style="background:' + g.color + '"></i>' + esc(g.label) + "</span>" +
+      '<div class="tt-row"><span>花费</span><b>¥' + fmtInt(g.value) + "</b></div>" +
+      '<div class="tt-row"><span>占比</span><b>' + pct.toFixed(1) + "%</b></div>" +
+      '<div class="tt-total"><span>全程合计</span><b>¥' + fmtInt(t.total) + "</b></div>",
+      ev || null
+    );
+  } else {
+    hideTooltip();
+  }
+}
+
+/* -------- 柱状图（天数自适应 + 标签抽稀） -------- */
+function renderBars(t, animate){
+  var svg = document.getElementById("barSvg");
+  var gridG = document.getElementById("gridG");
+  var barsG = document.getElementById("barsG");
+  var labelsG = document.getElementById("labelsG");
+  gridG.innerHTML = ""; barsG.innerHTML = ""; labelsG.innerHTML = "";
+
+  var W = 560, H = 292;
+  var plotL = 46, plotR = 14, plotT = 16, plotB = 50;
+  var plotW = W - plotL - plotR, plotH = H - plotT - plotB;
+  var y0 = H - plotB;
+
+  var maxV = Math.max.apply(null, t.perDay);
+  var niceMax = Math.max(100, Math.ceil(maxV / 100) * 100);
+  // y 轴网格
+  var lines = 4;
+  for(var i = 0; i <= lines; i++){
+    var v = niceMax * i / lines;
+    var y = y0 - (v / niceMax) * plotH;
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", plotL); line.setAttribute("x2", W - plotR);
+    line.setAttribute("y1", y); line.setAttribute("y2", y);
+    line.setAttribute("class", "grid-line");
+    gridG.appendChild(line);
+    var txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    txt.setAttribute("x", plotL - 8); txt.setAttribute("y", y + 3);
+    txt.setAttribute("text-anchor", "end"); txt.setAttribute("class", "axis-t");
+    txt.textContent = "¥" + (v >= 1000 ? Math.round(v / 10) / 100 + "k" : Math.round(v));
+    gridG.appendChild(txt);
+  }
+
+  var n = state.trip.days.length;
+  var slot = plotW / n;
+  var barW = Math.min(22, slot * .5);
+  var labelEvery = slot >= 36 ? 1 : Math.max(1, Math.ceil(36 / slot));
+  var maxDayIdx = t.max.idx;
+
+  t.perDay.forEach(function(dayV, di){
+    var cx = plotL + slot * di + slot / 2;
+    var x = cx - barW / 2;
+
+    // 柱子组（堆叠）
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "bar-col");
+    g.setAttribute("data-i", di);
+
+    var cumH = 0;
+    state.trip.cats.forEach(function(c, ci){
+      var v = state.trip.data[di][c.key] || 0;
+      if(v <= 0) return;
+      var h = (v / niceMax) * plotH;
+      var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", x);
+      rect.setAttribute("y", y0 - cumH - h);
+      rect.setAttribute("width", barW);
+      rect.setAttribute("height", h);
+      rect.setAttribute("rx", ci === state.trip.cats.length - 1 ? 5 : 2);
+      rect.setAttribute("fill", c.color);
+      rect.setAttribute("class", "bar-seg");
+      rect.setAttribute("data-day", di);
+      rect.setAttribute("data-cat", ci);
+      g.appendChild(rect);
+      cumH += h;
+    });
+
+    // 柱顶金额（仅最高单日，避免拥挤）
+    if(dayV > 0 && di === maxDayIdx){
+      var lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      lbl.setAttribute("x", cx); lbl.setAttribute("y", y0 - cumH - 8);
+      lbl.setAttribute("text-anchor", "middle");
+      lbl.setAttribute("class", "axis-t");
+      lbl.setAttribute("fill", "#e8a14c");
+      lbl.textContent = "¥" + fmtInt(dayV);
+      g.appendChild(lbl);
+    }
+
+    // hover 热区
+    var hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    hit.setAttribute("x", x - 6);
+    hit.setAttribute("y", plotT - 4);
+    hit.setAttribute("width", barW + 12);
+    hit.setAttribute("height", plotH + 6);
+    hit.setAttribute("fill", "transparent");
+    hit.setAttribute("style", "cursor:pointer");
+    hit.addEventListener("mouseenter", function(ev){ barHover(di, true, ev); });
+    hit.addEventListener("mouseleave", function(ev){ barHover(di, false, ev); });
+    hit.addEventListener("click", function(){ openModal(di); });
+    g.appendChild(hit);
+
+    // 入场动画
+    if(!reduceMotion && animate !== false){
+      g.style.transformOrigin = "50% " + y0 + "px";
+      g.style.transform = "scaleY(0)";
+      g.style.transition = "transform .7s cubic-bezier(.16,1,.3,1) " + (di * 90) + "ms";
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ g.style.transform = "scaleY(1)"; }); });
+    }
+    barsG.appendChild(g);
+
+    // x 轴标签：日期/D# + 城市（天数多时自动抽稀）
+    if(di % labelEvery !== 0) return;
+    var dg = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    dg.setAttribute("text-anchor", "middle");
+    var t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t1.setAttribute("x", cx); t1.setAttribute("y", y0 + 16);
+    t1.setAttribute("class", "axis-x");
+    t1.setAttribute("fill", "rgba(139,144,155,.75)");
+    t1.textContent = dayDate(di) || "D" + (di + 1);
+    dg.appendChild(t1);
+    var city = state.trip.days[di].city;
+    if(city){
+      var t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t2.setAttribute("x", cx); t2.setAttribute("y", y0 + 31);
+      t2.setAttribute("class", "axis-x city");
+      t2.textContent = city;
+      dg.appendChild(t2);
+    }
+    labelsG.appendChild(dg);
+  });
+}
+
+function barHover(di, on, ev){
+  var cols = document.querySelectorAll("#barsG .bar-col");
+  [].forEach.call(cols, function(c, k){ c.classList.toggle("dim", on && k !== di); });
+  if(on){
+    var t = totals();
+    var rows = "";
+    state.trip.cats.forEach(function(c){
+      var v = state.trip.data[di][c.key] || 0;
+      if(v > 0){
+        rows += '<div class="tt-row"><span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' + c.color + ';margin-right:5px"></i>' + c.label + "</span><b>¥" + fmtInt(v) + "</b></div>";
+      }
+    });
+    var d = state.trip.days[di];
+    var title = dayLabel(di) + (d.city ? " · " + esc(d.city) : "");
+    var noteHtml = d.note ? ' <span style="color:var(--muted);font-weight:400;font-size:11px">' + esc(d.note) + "</span>" : "";
+    showTooltip(
+      '<span class="tt-title">' + title + noteHtml + "</span>" +
+      rows +
+      '<div class="tt-total"><span>当日合计</span><b>¥' + fmtInt(t.perDay[di]) + "</b></div>",
+      ev
+    );
+  } else {
+    hideTooltip();
+  }
+}
+
+/* ================= Tooltip ================= */
+var tipEl = document.getElementById("tooltip");
+var tipTimer = null;
+function showTooltip(html, ev){
+  clearTimeout(tipTimer);
+  tipEl.innerHTML = html;
+  tipEl.classList.add("show");
+  if(ev){
+    var r = tipEl.getBoundingClientRect();
+    var x = ev.clientX + 14, y = ev.clientY + 16;
+    if(x + r.width > window.innerWidth - 10) x = ev.clientX - r.width - 14;
+    if(y + r.height > window.innerHeight - 10) y = ev.clientY - r.height - 16;
+    tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+  } else {
+    tipEl.style.left = Math.max(10, window.innerWidth / 2 - 120) + "px";
+    tipEl.style.top = Math.max(10, window.innerHeight * 0.34) + "px";
+  }
+}
+function hideTooltip(){ clearTimeout(tipTimer); tipTimer = setTimeout(function(){ tipEl.classList.remove("show"); }, 60); }
+
+/* ================= Modal（行程设置 + 城市库 + 逐日记账） ================= */
+var mask = document.getElementById("modalMask");
+var tableHead = document.getElementById("tableHead");
+var tableBody = document.getElementById("tableBody");
+var tripNameInput = document.getElementById("tripNameInput");
+var startDateInput = document.getElementById("startDateInput");
+var budgetInput = document.getElementById("budgetInput");
+var daysVal = document.getElementById("daysVal");
+
+function buildTableHead(){
+  tableHead.innerHTML = "";
+  var defs = [
+    {t:"天", cls:"day-col", color:null},
+    {t:"城市", cls:"", color:null}
+  ];
+  defs.forEach(function(dd){
+    var th = document.createElement("th");
+    th.textContent = dd.t;
+    if(dd.cls) th.className = dd.cls;
+    tableHead.appendChild(th);
+  });
+  state.trip.cats.forEach(function(c){
+    var th = document.createElement("th");
+    th.textContent = c.label;
+    th.style.color = c.color;
+    tableHead.appendChild(th);
+  });
+  var thT = document.createElement("th");
+  thT.textContent = "合计";
+  tableHead.appendChild(thT);
+  var thX = document.createElement("th");
+  thX.textContent = "";
+  tableHead.appendChild(thX);
+}
+
+function buildTableBody(focusDay){
+  tableBody.innerHTML = "";
+  state.trip.days.forEach(function(d, di){
+    var tr = document.createElement("tr");
+    if(di === focusDay) tr.className = "hl";
+
+    // 天
+    var tdDay = document.createElement("td");
+    tdDay.className = "day-col";
+    tdDay.innerHTML = '<span class="d">' + dayLabel(di) + "</span>";
+    tr.appendChild(tdDay);
+
+    // 城市
+    var tdCity = document.createElement("td");
+    var cityInp = document.createElement("input");
+    cityInp.type = "text"; cityInp.className = "cell-city";
+    cityInp.setAttribute("list", "cityList");
+    cityInp.value = d.city;
+    cityInp.placeholder = "如：昆明";
+    cityInp.addEventListener("input", function(){
+      state.trip.days[di].city = cityInp.value.trim();
+      renderAll(false);
+    });
+    cityInp.addEventListener("blur", function(){
+      var v = cityInp.value.trim();
+      if(v && state.trip.cities.indexOf(v) === -1){
+        state.trip.cities.push(v);
+        renderCityChips();
+        renderCityDatalist();
+      }
+    });
+    tdCity.appendChild(cityInp);
+
+    // 备注（按需添加：默认隐藏，点击展开）
+    var noteWrap = document.createElement("div");
+    noteWrap.className = "note-wrap";
+    var noteToggle = document.createElement("span");
+    noteToggle.className = "note-toggle";
+    noteToggle.setAttribute("role", "button");
+    noteToggle.setAttribute("tabindex", "0");
+    var noteEdit = document.createElement("input");
+    noteEdit.type = "text"; noteEdit.className = "cell-note-edit";
+    noteEdit.placeholder = "写点备注…";
+    noteEdit.value = d.note;
+
+    function renderNoteDisplay(){
+      if(d.note){
+        noteToggle.className = "note-toggle has-note";
+        noteToggle.innerHTML = '<span class="note-txt">' + esc(d.note) + "</span>";
+      }else{
+        noteToggle.className = "note-toggle";
+        noteToggle.innerHTML = "＋ 备注";
+      }
+      noteToggle.style.display = "";
+      noteEdit.classList.remove("show");
+    }
+    function showNoteEdit(){
+      noteToggle.style.display = "none";
+      noteEdit.classList.add("show");
+      noteEdit.value = d.note;
+      noteEdit.focus();
+    }
+    noteToggle.addEventListener("click", showNoteEdit);
+    noteToggle.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); showNoteEdit(); }
+    });
+    noteEdit.addEventListener("input", function(){
+      state.trip.days[di].note = noteEdit.value;
+      renderAll(false);
+    });
+    noteEdit.addEventListener("blur", function(){
+      state.trip.days[di].note = noteEdit.value.trim();
+      save();
+      renderNoteDisplay();
+      renderAll(false);
+    });
+    noteEdit.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); noteEdit.blur(); }
+    });
+    renderNoteDisplay();
+    noteWrap.appendChild(noteToggle);
+    noteWrap.appendChild(noteEdit);
+    tdCity.appendChild(noteWrap);
+    tr.appendChild(tdCity);
+
+    // 分类列
+    state.trip.cats.forEach(function(c){
+      var tdi = document.createElement("td");
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.className = "cell-amt"; inp.placeholder = "0";
+      inp.setAttribute("inputmode", "text");
+      inp.setAttribute("autocomplete", "off");
+      inp.value = state.trip.data[di][c.key];
+      inp.setAttribute("data-day", di);
+      inp.setAttribute("data-cat", c.key);
+
+      inp.addEventListener("focus", function(){
+        inp.setAttribute("data-prev", String(state.trip.data[di][c.key]));  // 记住修改前的值，供 +X / -X 相对运算
+      });
+
+      inp.addEventListener("input", function(){
+        var s = inp.value.trim();
+        if(s === "" || /^[\d.]+$/.test(s)){
+          // 纯数字：照旧即时写入
+          inp.classList.remove("expr");
+          var v = parseFloat(s);
+          state.trip.data[di][c.key] = isFinite(v) && v > 0 ? Math.round(v) : 0;
+          renderAll(false);
+          updateRowTotal(tr, di);
+        }else{
+          // 表达式：先预览，不落账
+          var pv = parseMoneyInput(s, parseFloat(inp.getAttribute("data-prev")) || 0);
+          inp.classList.add("expr");
+          if(pv != null){
+            var tmp = {};
+            state.trip.cats.forEach(function(cc){ tmp[cc.key] = state.trip.data[di][cc.key]; });
+            tmp[c.key] = pv;
+            updateRowTotal(tr, di, tmp);
+          }else{
+            updateRowTotal(tr, di, null, true);
+          }
+        }
+      });
+
+      var commitExpr = function(){
+        var s = inp.value.trim();
+        if(s === "" || /^[\d.]+$/.test(s)){ inp.classList.remove("expr"); return; }
+        var prev = parseFloat(inp.getAttribute("data-prev")) || 0;
+        var v = parseMoneyInput(s, prev);
+        if(v == null){
+          toast("看不懂「" + s + "」— 已还原，试试 +35 或 60+35");
+          inp.value = state.trip.data[di][c.key];
+          inp.classList.remove("expr");
+          renderAll(false);
+          updateRowTotal(tr, di);
+          return;
+        }
+        state.trip.data[di][c.key] = v;
+        inp.value = v;
+        inp.classList.remove("expr");
+        renderAll(false);
+        updateRowTotal(tr, di);
+      };
+      inp.addEventListener("blur", commitExpr);
+      inp.addEventListener("keydown", function(e){
+        if(e.key === "Enter"){ e.preventDefault(); commitExpr(); inp.blur(); }
+      });
+
+      tdi.appendChild(inp);
+      tr.appendChild(tdi);
+    });
+
+    // 合计
+    var tdt = document.createElement("td");
+    tdt.className = "total-cell";
+    tdt.setAttribute("data-day-total", di);
+    tr.appendChild(tdt);
+
+    // 删除
+    var tdX = document.createElement("td");
+    var delBtn = document.createElement("button");
+    delBtn.type = "button"; delBtn.className = "del";
+    delBtn.textContent = "×";
+    delBtn.setAttribute("aria-label", "删除第 " + (di + 1) + " 天");
+    delBtn.addEventListener("click", function(){ removeDay(di); });
+    tdX.appendChild(delBtn);
+    tr.appendChild(tdX);
+
+    tableBody.appendChild(tr);
+    updateRowTotal(tr, di);
+  });
+}
+
+function updateRowTotal(tr, di, overrideRow, invalid){
+  var cell = tr.querySelector('[data-day-total="' + di + '"]');
+  if(invalid){
+    cell.textContent = "无效";
+    cell.classList.add("preview");
+    return;
+  }
+  var row = overrideRow || state.trip.data[di];
+  var v = dayTotal(row);
+  cell.textContent = (overrideRow ? "≈¥" : "¥") + fmtInt(v);
+  cell.classList.toggle("preview", !!overrideRow);
+  cell.classList.toggle("hot", state.trip.days.length > 0 && v > state.trip.budget / state.trip.days.length * 1.4);
+}
+
+function renderCityDatalist(){
+  var dl = document.getElementById("cityList");
+  dl.innerHTML = "";
+  state.trip.cities.forEach(function(name){
+    var opt = document.createElement("option");
+    opt.value = name;
+    dl.appendChild(opt);
+  });
+}
+
+function renderCityChips(){
+  var box = document.getElementById("cityChips");
+  box.innerHTML = "";
+  var t = totals();
+  if(!state.trip.cities.length){
+    box.innerHTML = '<span class="chip-empty">还没有添加城市 — 在下方添加，或在记账表里直接填写城市（会自动加入）</span>';
+    return;
+  }
+  state.trip.cities.forEach(function(name){
+    var v = t.perCity[name] || 0;
+    var chip = document.createElement("div");
+    chip.className = "chip-city";
+    chip.innerHTML =
+      '<span class="sw" style="background:' + pickCityColor(name) + '"></span>' +
+      '<span class="cn">' + esc(name) + '</span>' +
+      '<span class="amt">¥' + fmtInt(v) + "</span>" +
+      '<button class="x" type="button" aria-label="移除 ' + escAttr(name) + '">×</button>';
+    chip.querySelector(".x").addEventListener("click", function(){
+      state.trip.cities = state.trip.cities.filter(function(c){ return c !== name; });
+      renderCityChips();
+      renderCityDatalist();
+    });
+    box.appendChild(chip);
+  });
+}
+
+/* -------- 费用类别管理（动态增删） -------- */
+function renderCatChips(){
+  var box = document.getElementById("catChips");
+  if(!box) return;
+  box.innerHTML = "";
+  var t = totals();
+  state.trip.cats.forEach(function(c){
+    var v = t.perCat[c.key] || 0;
+    var chip = document.createElement("div");
+    chip.className = "chip-city";
+    chip.innerHTML =
+      '<span class="sw" style="background:' + c.color + '"></span>' +
+      '<span class="cn">' + esc(c.label) + '</span>' +
+      '<span class="amt">¥' + fmtInt(v) + '</span>' +
+      '<button class="x" type="button" aria-label="删除 ' + escAttr(c.label) + '">×</button>';
+    chip.querySelector(".x").addEventListener("click", function(){ removeCategory(c.key); });
+    box.appendChild(chip);
+  });
+}
+function addCategory(label){
+  var name = String(label).trim();
+  if(!name) return;
+  if(state.trip.cats.some(function(c){ return c.label === name; })){
+    toast("已有「" + name + "」类别");
+    return;
+  }
+  var key = "c" + Date.now() + Math.floor(Math.random() * 1000);
+  var color = CAT_PALETTE[state.trip.cats.length % CAT_PALETTE.length];
+  state.trip.cats.push({ key: key, label: name, color: color });
+  state.trip.data.forEach(function(d){ d[key] = 0; });
+  renderCatChips();
+  buildTableHead();
+  buildTableBody(-1);
+  renderAll(false);
+}
+function removeCategory(key){
+  if(state.trip.cats.length <= 1){ toast("至少保留 1 个类别"); return; }
+  var cat = state.trip.cats.filter(function(c){ return c.key === key; })[0];
+  if(!cat) return;
+  var total = 0;
+  state.trip.data.forEach(function(d){ total += d[key] || 0; });
+  if(total > 0 && !confirm("删除「" + cat.label + "」分类（含 ¥" + fmtInt(total) + " 花费）？")) return;
+  state.trip.cats = state.trip.cats.filter(function(c){ return c.key !== key; });
+  state.trip.data.forEach(function(d){ delete d[key]; });
+  renderCatChips();
+  buildTableHead();
+  buildTableBody(-1);
+  renderAll(false);
+}
+
+function syncDaysUI(){
+  daysVal.textContent = state.trip.days.length;
+}
+
+function changeDays(delta){
+  var n = state.trip.days.length + delta;
+  if(n < 1) n = 1;
+  if(n > MAX_DAYS) n = MAX_DAYS;
+  var cur = state.trip.days.length;
+  if(n === cur) return;
+  if(n < cur){
+    var loss = 0;
+    for(var i = n; i < cur; i++) loss += dayTotal(state.trip.data[i]);
+    if(loss > 0 && !confirm("将移除最后 " + (cur - n) + " 天（含 ¥" + fmtInt(loss) + " 花费），确定？")) return;
+  }
+  while(state.trip.days.length < n){ state.trip.days.push(emptyDay()); state.trip.data.push(emptyRow()); }
+  state.trip.days.length = n;
+  state.trip.data.length = n;
+  syncDaysUI();
+  buildTableBody(-1);
+  renderAll(false);
+}
+
+function removeDay(di){
+  if(state.trip.days.length <= 1){ alert("至少保留 1 天"); return; }
+  var loss = dayTotal(state.trip.data[di]);
+  if(loss > 0 && !confirm("删除 D" + (di + 1) + "（¥" + fmtInt(loss) + "）？")) return;
+  state.trip.days.splice(di, 1);
+  state.trip.data.splice(di, 1);
+  syncDaysUI();
+  buildTableBody(-1);
+  renderAll(false);
+}
+
+function openModal(focusDay){
+  savedSnapshot = clone(state);
+  editingDay = typeof focusDay === "number" ? focusDay : -1;
+  tripNameInput.value = state.trip.name;
+  startDateInput.value = state.trip.startDate;
+  budgetInput.value = state.trip.budget;
+  syncDaysUI();
+  renderCityChips();
+  renderCityDatalist();
+  renderCatChips();
+  buildTableHead();
+  buildTableBody(editingDay);
+  mask.classList.add("open");
+  mask.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  if(editingDay >= 0){
+    var row = tableBody.querySelector("tr.hl");
+    if(row){
+      setTimeout(function(){
+        row.scrollIntoView({block:"center", behavior:"smooth"});
+        var inp = row.querySelector("input.cell-city");
+        if(inp) inp.focus();
+      }, 60);
+    }
+  } else {
+    budgetInput.focus();
+  }
+}
+function closeModal(commit){
+  if(!commit){
+    state = clone(savedSnapshot);
+    renderAll(false);
+  } else {
+    save();
+    flashHint();
+  }
+  mask.classList.remove("open");
+  mask.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  savedSnapshot = null;
+}
+function flashHint(){
+  var h = document.getElementById("saveHint");
+  h.classList.add("show");
+  clearTimeout(flashHint._t);
+  flashHint._t = setTimeout(function(){ h.classList.remove("show"); }, 1800);
+}
+
+/* ================= 事件绑定 ================= */
+document.getElementById("editBtn").addEventListener("click", function(){ openModal(-1); });
+document.getElementById("modalClose").addEventListener("click", function(){ closeModal(false); });
+document.getElementById("modalCancel").addEventListener("click", function(){ closeModal(false); });
+document.getElementById("modalSave").addEventListener("click", function(){ closeModal(true); });
+mask.addEventListener("click", function(e){ if(e.target === mask) closeModal(false); });
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  if(mask.classList.contains("open")) closeModal(false);
+  else if(imgMask.classList.contains("open")) closeImgPreview();
+});
+// 记账表滚动：按需给吸顶表头/吸左天数列挂投影
+var tableWrapEl = document.querySelector(".table-wrap");
+tableWrapEl.addEventListener("scroll", function(){
+  tableWrapEl.classList.toggle("scroll-y", tableWrapEl.scrollTop > 2);
+  tableWrapEl.classList.toggle("scroll-x", tableWrapEl.scrollLeft > 2);
+});
+document.getElementById("resetBtn").addEventListener("click", function(){
+  if(confirm("确定清空全部数据？将恢复为空白行程（7 天空白天、零花销）。")) resetAll();
+});
+document.getElementById("resetFooter").addEventListener("click", function(){
+  if(confirm("确定清空全部数据？")) resetAll();
+});
+// 导出 / 导入备份
+document.getElementById("exportBtn").addEventListener("click", function(){ exportData(); });
+document.getElementById("importBtn").addEventListener("click", function(){
+  document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change", function(e){
+  if(e.target.files && e.target.files[0]) importData(e.target.files[0]);
+  e.target.value = "";
+});
+
+// 环形图模式切换
+document.getElementById("donutToggle").addEventListener("click", function(e){
+  var b = e.target.closest("button");
+  if(!b || b.getAttribute("data-mode") === donutMode) return;
+  donutMode = b.getAttribute("data-mode");
+  [].forEach.call(this.children, function(x){ x.classList.toggle("on", x === b); });
+  renderAll(false);
+});
+
+// 行程设置：实时生效
+tripNameInput.addEventListener("input", function(){
+  state.trip.name = tripNameInput.value;
+  document.getElementById("tripNameTag").textContent = tripNameInput.value || "我的旅行";
+});
+startDateInput.addEventListener("input", function(){
+  state.trip.startDate = startDateInput.value;
+  renderAll(false);
+});
+budgetInput.addEventListener("input", function(){
+  var v = parseFloat(budgetInput.value);
+  state.trip.budget = isFinite(v) && v >= 0 ? Math.round(v) : 0;
+  renderAll(false);
+});
+
+// 天数 +/− 与添加一天
+document.getElementById("daysMinus").addEventListener("click", function(){ changeDays(-1); });
+document.getElementById("daysPlus").addEventListener("click", function(){ changeDays(1); });
+document.getElementById("addDayBtn").addEventListener("click", function(){ changeDays(1); });
+
+// 城市库
+document.getElementById("addCityBtn").addEventListener("click", function(){
+  var inp = document.getElementById("newCityInput");
+  var v = inp.value.trim();
+  if(!v) return;
+  if(state.trip.cities.indexOf(v) === -1) state.trip.cities.push(v);
+  inp.value = "";
+  renderCityChips();
+  renderCityDatalist();
+});
+document.getElementById("newCityInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    e.preventDefault();
+    document.getElementById("addCityBtn").click();
+  }
+});
+
+// 费用类别
+document.getElementById("addCatBtn").addEventListener("click", function(){
+  var inp = document.getElementById("newCatInput");
+  addCategory(inp.value);
+  inp.value = "";
+  inp.focus();
+});
+document.getElementById("newCatInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    e.preventDefault();
+    document.getElementById("addCatBtn").click();
+  }
+});
+
+/* ================= 启动 ================= */
+function init(){
+  load();
+  renderAll(false);          // 先静默渲染数据（图表在入场动画中呈现）
+  setTimeout(function(){
+    document.querySelectorAll(".card").forEach(function(c, i){
+      setTimeout(function(){ c.classList.add("in"); }, i * 90);
+    });
+    document.getElementById("donutPanel").classList.add("in");
+    document.getElementById("barPanel").classList.add("in");
+  }, 120);
+  setTimeout(function(){ document.getElementById("loader").classList.add("hide"); }, 380);
+}
+document.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>
